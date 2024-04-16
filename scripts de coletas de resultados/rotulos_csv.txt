@@ -1,0 +1,37 @@
+1: número de drones com sucesso (total)
+2: tempo decorrido
+3-32: distância da colisão à base
+33-62: tempo de decolagem (s)
+63-92: tempo de ida (s)
+93-122: tempo de pouso da entrega (s)
+123-152: tempo de decolagem da entrega (s)
+153-182: tempo de volta (s)
+183-212: tempo de pouso (s)
+213-242: tempo total de viagem (s)
+243-272: tempo até colisão (s)
+273-302: distância máxima atingida (m)
+303-332: distância viajada (m)
+333-362: etapa da viagem na colisão
+363-422: etapa da viagem dos pares de drones que colidiram
+423-482: colidiu após desvio (sim: 1; não: 0)? quantos desvios?
+483-512: colidiu com o primeiro drone detectado?
+513-542: número de drones dentro do raio de colisão no momento da colisão
+543-602: direção dos drones na colisão
+603-642: número de desvios total
+643-672: número de desvios na decolagem
+673-702: número de desvios na viagem de ida
+703-732: número de desvios na entrega
+733-752: número de desvios na viagem de volta
+753-782: número de desvios no pouso
+783-812: número médio de desvios
+813: número máximo de drones simultâneos
+814-873: estado de desvio na colisão
+874: número de colisões no tempo estável
+875-904: número de colisões por intervalo (de 10s?)
+905-934: tempo total de viagem dos drones no tempo estável
+935-964: deadlock
+965-994: número de viagens com sucesso por intervalo
+995: número de drones lançados (removi para taxa constante)
+995-1024: probabilidades de transição de estado
+1025: número de colisões total
+1026: número de drones total
