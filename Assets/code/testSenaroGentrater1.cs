@@ -5,6 +5,7 @@ using System.IO;
 using System.Xml.Serialization;
 using System;
 using UnityEngine.SceneManagement;
+using System.Globalization;
 
 // to use with command line
 #if UNITY_EDITOR
@@ -33,7 +34,7 @@ namespace teste
         int[] droneNumbers = { 2000, 2000, 2000, 2000 }; //{ 2, 5, 10, 20, 50, 100, 200 /*100, 2, 5, 10, 20, 50, 100 /*, 100, 100, 200, 200 /*500*/ }; //{1, 10, 100, 200};
         int numberOfCases = 1;
         int rangexz = 450, rangey = 1;
-        int numberOfExecutions = 30;
+        int numberOfExecutions = 1;
         int minimumFlightHeight = 30;
         /* Collision avoidance approach: 0 - DoNothing, 1 - Random detour, 2 - Rightward detour, 3 - Seo et al. / SeoKimKimTsourdos, 
          * 4 - SingleDrone, 5 - MultiDrone, 6 - GeoDrone / SpeedDrone, 7 - Vector Sharing Resolution (VSR) - ParkOhTahk (POT) */
@@ -41,7 +42,7 @@ namespace teste
         float droneMaxInitialSpeed = 20;
         int simulationTimeInMinutes = 50;
         int maximumStableTime = 2800;
-        int minimumStableTime = 1000;
+        int minimumStableTime = 0;//1000;
 
         // Open test scene by command line
         static void PerformBuild()
@@ -176,6 +177,9 @@ namespace teste
         double lastSenceStartTime = 0;
         void Start()
         {
+            // set dot/point as decimal symbol instead of system's (comma in Portuguese)
+            System.Threading.Thread.CurrentThread.CurrentCulture = CultureInfo.InvariantCulture;
+
             // transform the size of the array droneNumbers by multiplying each slot by the number of executions
             int[] droneNumbersCopy = new int[droneNumbers.Length];
             droneNumbersCopy = droneNumbers;
