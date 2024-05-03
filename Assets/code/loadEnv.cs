@@ -34,7 +34,7 @@ public class loadEnv : MonoBehaviour
 
     string successfulDroneNumberDirectory;
     int numberOfSuccessfulDrones = 0;
-    //int numberOfLaunchedStableTimeDrones = 0;
+    int numberOfLaunchedStableTimeDrones = 0;
     bool endOutput = false;
     double startRealTime;
     //Stream numberOfCollidedDronesStream;
@@ -88,6 +88,8 @@ public class loadEnv : MonoBehaviour
     //int targetFrameRate = 60;
 
     Vector3 startLocation;
+
+    int executionNumber = -1;
 
     #region Properties
     public int Rangexz
@@ -330,10 +332,10 @@ public class loadEnv : MonoBehaviour
             if (numberOfSpawnedDrones < numberOfDrones)
                 droneSpawnTimer.Run();
 
-            /*if (Time.timeSinceLevelLoad < maximumStableTime)
+            if (Time.timeSinceLevelLoad > minimumStableTime)
             {
                 numberOfLaunchedStableTimeDrones++;
-            }*/
+            }
         }
     }
 
@@ -407,8 +409,8 @@ public class loadEnv : MonoBehaviour
         Directory.CreateDirectory(successfulDroneNumberDirectory);
 
         // create a file to write the number of drones at each time step in file summary
-        int ExecutionNumber = (PlayerPrefs.GetInt("numberOfDronesIndex") - 1) % numberOfExecutions;
-        string summrayFilePath = successfulDroneNumberDirectory + "/" + "summary" + "-" + ExecutionNumber + ".txt";
+        executionNumber = (PlayerPrefs.GetInt("numberOfDronesIndex") - 1) % numberOfExecutions;
+        string summrayFilePath = successfulDroneNumberDirectory + "/" + "summary" + "-" + executionNumber + ".txt";
         summaryStream = File.Open(summrayFilePath, FileMode.OpenOrCreate);
         summaryStremWrite = new StreamWriter(summaryStream);
 
@@ -450,8 +452,7 @@ public class loadEnv : MonoBehaviour
     {
         // numberOfDronesIndex was already updated in testSenaroGentrater1 at this point
         int numberOfExecutions = PlayerPrefs.GetInt("numberOfExecutions");
-        int ExecutionNumber = (PlayerPrefs.GetInt("numberOfDronesIndex") - 1) % numberOfExecutions;
-        string FilePath = successfulDroneNumberDirectory + "/" + fileName + "-" + ExecutionNumber + "." + extension;
+        string FilePath = successfulDroneNumberDirectory + "/" + fileName + "-" + executionNumber + "." + extension;
         stream = File.Open(FilePath, FileMode.OpenOrCreate);
         streamWriter = new StreamWriter(stream);
 
@@ -690,9 +691,11 @@ public class loadEnv : MonoBehaviour
                     percentageOfCollisions.ToString(), "percentageOfCollisions");*/
 
                 // Write general simulation data into generalSimulationData.csv
-                saveDataIntoFile(generalSimulationDataStream, generalSimulationDataStreamWrite, numberOfSuccessfulDrones.ToString() + "," +
-                    elapsedRealTime.ToString() + "," + maximumNumberOfSimultaneousDrones.ToString() + "," + numberOfCollisions.ToString() + "," +
-                    probabilityOfDronesTransitToStateString + "," + totalNumberOfCollisions.ToString() + "," + numberOfSpawnedDrones.ToString(), 
+                saveDataIntoFile(generalSimulationDataStream, generalSimulationDataStreamWrite, executionNumber.ToString() + "," + 
+                    numberOfSuccessfulDrones.ToString() + "," + elapsedRealTime.ToString() + "," + maximumNumberOfSimultaneousDrones.ToString() + 
+                    "," + numberOfCollisions.ToString() + "," + probabilityOfDronesTransitToStateString + "," + 
+                    totalNumberOfCollisions.ToString() + "," + numberOfSpawnedDrones.ToString() + "," + 
+                    numberOfLaunchedStableTimeDrones.ToString() + "," + (numberOfLaunchedStableTimeDrones - numberOfCurrentDrones).ToString(), 
                     "generalSimulationData", "csv");
 
                 // to write number of successful drones and elapsed time (and other final data) only once

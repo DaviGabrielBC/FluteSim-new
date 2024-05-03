@@ -193,6 +193,8 @@ public class droneWithPid : UAV
 
     double targetXDelivery, targetZDelivery;
 
+    int executionNumber = -1;
+
     #region Properties
 
     public int CollisionTripStep { get { return collisionTripStep; } }
@@ -262,6 +264,8 @@ public class droneWithPid : UAV
             minimumStableTime = PlayerPrefs.GetInt("minimumStableTime");
         else
             minimumStableTime = 10;
+
+        executionNumber = (PlayerPrefs.GetInt("numberOfDronesIndex") - 1) % numberOfExecutions;
     }
 
     public new void Start()
@@ -914,7 +918,7 @@ public class droneWithPid : UAV
                 totalDetectedDronesNames + "," + collisionTripStep.ToString(), "totalDetectedDronesAtCollisionAndCollisionTripStep", "txt");
             // end of future deletion
 
-            string droneCollisionData = name + "," + collisionDistanceToTheBase.ToString() + "," + timeUntilCollision.ToString() /*+ " seconds"*/ + "," +  
+            string droneCollisionData = executionNumber + "," + name + "," + collisionDistanceToTheBase.ToString() + "," + timeUntilCollision.ToString() /*+ " seconds"*/ + "," +  
                 collisionPosition.x.ToString() + "," + collisionPosition.y.ToString() + "," + collisionPosition.z.ToString() + "," + 
                 collisionTripStep.ToString();
 
@@ -2417,7 +2421,7 @@ public class droneWithPid : UAV
         {
             float percentageOfFlightOutOfControlVolume = (float)numberOfTimeStepsOutOfControlVolume / numberOfTimeSteps;
 
-            string generalDroneData = name + "," + maximumDistance.ToString() + "," + travelledDistance.ToString();
+            string generalDroneData = executionNumber + "," + name + "," + maximumDistance.ToString() + "," + travelledDistance.ToString();
 
             if (!landing)
             {
@@ -2520,8 +2524,8 @@ public class droneWithPid : UAV
                 float totalTravelTime = Time.timeSinceLevelLoad - startTime;
 
                 // but also consider this metric before the stable table
-                saveDataIntoFile(generalDroneDataStream, generalDroneDataStreamWriter, name + "," + ",,,,,,,,,,,,,,,,,,," + 
-                    totalTravelTime.ToString(), "generalDroneData", "csv");
+                saveDataIntoFile(generalDroneDataStream, generalDroneDataStreamWriter, executionNumber + "," + name + "," + ",,,,,,,,,,,,,,,,,,," 
+                    + totalTravelTime.ToString(), "generalDroneData", "csv");
             }
         }
 

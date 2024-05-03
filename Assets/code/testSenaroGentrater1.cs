@@ -34,7 +34,7 @@ namespace teste
         int[] droneNumbers = { 2000, 2000, 2000, 2000 }; //{ 2, 5, 10, 20, 50, 100, 200 /*100, 2, 5, 10, 20, 50, 100 /*, 100, 100, 200, 200 /*500*/ }; //{1, 10, 100, 200};
         int numberOfCases = 1;
         int rangexz = 450, rangey = 1;
-        int numberOfExecutions = 1;
+        int numberOfExecutions = 2;
         int minimumFlightHeight = 30;
         /* Collision avoidance approach: 0 - DoNothing, 1 - Random detour, 2 - Rightward detour, 3 - Seo et al. / SeoKimKimTsourdos, 
          * 4 - SingleDrone, 5 - MultiDrone, 6 - GeoDrone / SpeedDrone, 7 - Vector Sharing Resolution (VSR) - ParkOhTahk (POT) */
@@ -42,7 +42,7 @@ namespace teste
         float droneMaxInitialSpeed = 20;
         int simulationTimeInMinutes = 50;
         int maximumStableTime = 2800;
-        int minimumStableTime = 0;//1000;
+        int minimumStableTime = 1000;
 
         // Open test scene by command line
         static void PerformBuild()
