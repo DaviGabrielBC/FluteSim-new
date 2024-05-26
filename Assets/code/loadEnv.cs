@@ -285,12 +285,12 @@ public class loadEnv : MonoBehaviour
                     }
                     else if (testI == 3)
                     {
-                        endLocation = new Vector3(75, takeOffHeight, 75);
+                        endLocation = new Vector3(100, takeOffHeight, 100);
                         testI++;
                     }
                     else if (testI == 4)
                     {
-                        endLocation = new Vector3(75, takeOffHeight, 27.5f);
+                        endLocation = new Vector3(0, takeOffHeight, 100);
                         testI++;
                     }
                     else
