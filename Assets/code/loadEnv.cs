@@ -56,31 +56,12 @@ public class loadEnv : MonoBehaviour
     int[] numberOfDronesThatReachedState = new int[14];
     double[] probabilityOfDronesTransitToState = new double[38];
 
-    // future deletion
-    Stream elapsedTimeStream;
-    StreamWriter elapsedTimeStreamWrite;
-    Stream successfulDroneNumberStream;
-    StreamWriter successfulDroneNumberStreamWrite;
-    Stream maximumNumberOfSimultaneousDronesStream;
-    StreamWriter maximumNumberOfSimultaneousDronesStreamWrite;
-    Stream numberOfCollisionsStream;
-    StreamWriter numberOfCollisionsStreamWrite;
     Stream accumulatedNumberOfCollisionsPerIntervalStream;
     StreamWriter accumulatedNumberOfCollisionsPerIntervalStreamWrite;
     Stream numberOfCollisionsPerIntervalStream;
     StreamWriter numberOfCollisionsPerIntervalStreamWrite;
     Stream numberOfSuccessfulTripsPerIntervalStream;
     StreamWriter numberOfSuccessfulTripsPerIntervalStreamWrite;
-
-    Stream probabilityOfDronesTransitToStateStream;
-    StreamWriter probabilityOfDronesTransitToStateStreamWrite;
-
-    Stream totalNumberOfCollisionsStream;
-    StreamWriter totalNumberOfCollisionsStreamWrite;
-    // end of future del
-
-    /*Stream percentageOfCollisionsStream;
-    StreamWriter percentageOfCollisionsStreamWrite;*/
 
     Stream generalSimulationDataStream;
     StreamWriter generalSimulationDataStreamWrite;
@@ -646,34 +627,6 @@ public class loadEnv : MonoBehaviour
                 // Convert List of int into a string
                 convertNumberIntoProbabilityOfDroneTransitsToState();
                 string probabilityOfDronesTransitToStateString = createStringOfFloatValues(probabilityOfDronesTransitToState);
-
-                // future deletion
-                // Write the number of successful drones into numberOfSuccessfulDrones.txt 
-                saveDataIntoFile(successfulDroneNumberStream, successfulDroneNumberStreamWrite,
-                    numberOfSuccessfulDrones.ToString(), "numberOfSuccessfulDrones", "txt");
-                /* write elapsedTime of this simulation into file elapsedTime.txt (this measure should be divided by
-                 * timeScale. */
-                //elapsedTimeStreamWrite.WriteLine(elapsedTime.ToString() + " seconds");
-                // write realTimeSinceStartup (does not change if timeScale is changed)
-                //double elapsedRealTime = Time.realtimeSinceStartup - startRealTime;
-                saveDataIntoFile(elapsedTimeStream, elapsedTimeStreamWrite, elapsedRealTime.ToString() /*+ " seconds"*/,
-                    "elapsedTime", "txt");
-                // write the maximumNumberOfSimulatenousDrones into maximumNumberOfSimulatenousDrones.txt
-                saveDataIntoFile(maximumNumberOfSimultaneousDronesStream, maximumNumberOfSimultaneousDronesStreamWrite,
-                    maximumNumberOfSimultaneousDrones.ToString(), "maximumNumberOfSimultaneousDrones", "txt");
-                // write the maximumNumberOfSimulatenousDrones into maximumNumberOfSimulatenousDrones.txt
-                //saveDataIntoFile(numberOfCollidedDronesStream, numberOfCollidedDronesStreamWrite,
-                //  (numberOfLaunchedDrones - numberOfSuccessfulDrones).ToString(), "numberOfCollidedDrones");
-                // write the numberOfCollisions happened during the stable time into numberOfCollisions.txt
-                saveDataIntoFile(numberOfCollisionsStream, numberOfCollisionsStreamWrite, numberOfCollisions.ToString(), 
-                    "numberOfCollisions", "txt");
-                // write the numberOfDronesThatReachedState into numberOfDronesThatReachedState.txt
-                saveDataIntoFile(probabilityOfDronesTransitToStateStream, probabilityOfDronesTransitToStateStreamWrite,
-                    probabilityOfDronesTransitToStateString, "probabilityOfDronesTransitToState", "txt");
-                // write the totalNumberOfCollisions into TotalNumberOfCollisions.txt
-                saveDataIntoFile(totalNumberOfCollisionsStream, totalNumberOfCollisionsStreamWrite, totalNumberOfCollisions.ToString() + "," +
-                    numberOfSpawnedDrones.ToString(), "totalNumberOfCollisionsAndDrones", "txt");
-                // end of future del
 
                 // write the accumulatedNumberOfCollisionsPerInterval into accumulatedNumberOfCollisionsPerInterval.txt
                 saveDataIntoFile(accumulatedNumberOfCollisionsPerIntervalStream, accumulatedNumberOfCollisionsPerIntervalStreamWrite,

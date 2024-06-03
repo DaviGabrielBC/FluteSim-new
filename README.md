@@ -5,7 +5,7 @@ Sumário
 3. Versões e artigos sobre os simuladores
 4. Lógica da aplicação
 5. Como alterar parâmetros das simulações
-6. Como executar simulações 
+6. Como executar simulações
 	6a. Execuções simultâneas
 7. Nova Coleta de Resultados (Atual)
 	7a. Coleta de Resultados ANTIGA

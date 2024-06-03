@@ -60,39 +60,6 @@ public class droneWithPid : UAV
 
     string DroneDataDirectory;
 
-    // future deletion
-    Stream timeUntilCollisionStream;
-    StreamWriter timeUntilCollisionStreamWriter;
-
-    Stream collisionDistanceToTheBaseStream;
-    StreamWriter collisionDistanceToTheBaseStreamWriter;
-
-    Stream collisionPositionStream;
-    StreamWriter collisionPositionStreamWriter;
-    Stream collisionTripStepStream;
-    StreamWriter collisionTripStepStreamWriter;
-    Stream whichPairOfDronesCollidedStream;
-    StreamWriter whichPairOfDronesCollidedStreamWriter;
-    Stream whichPairOfDronesCollidedForRealStream;
-    StreamWriter whichPairOfDronesCollidedForRealStreamWriter;
-    Stream whichDronesCollidedStream;
-    StreamWriter whichDronesCollidedStreamWriter;
-    Stream hasCollidedAfterDeviationAndHowManyDeviationsStream;
-    StreamWriter hasCollidedAfterDeviationAndHowManyDeviationsStreamWriter;
-    Stream collidedDroneWasTheFirstDetectedDroneStream;
-    StreamWriter collidedDroneWasTheFirstDetectedDroneStreamWriter;
-    Stream totalDetectedDronesStream;
-    StreamWriter totalDetectedDronesStreamWriter;
-    StreamWriter totalDetectedDronesAndCollisionTripStepStreamWriter;
-    Stream totalDetectedDronesAndCollisionTripStepStream;
-    Stream droneDirectionOnCollisionStream;
-    StreamWriter droneDirectionOnCollisionStreamWriter;
-    Stream numberOfDeviationsStream;
-    StreamWriter numberOfDeviationsStreamWriter;
-    Stream deviationStateAtCollisionStream;
-    StreamWriter deviationStateAtCollisionStreamWriter;
-    // end of future deletion
-
     Stream totalTravelTimeStream;
     StreamWriter totalTravelTimeStreamWriter;
     Stream totalTravelTimeStableStream;
@@ -114,16 +81,6 @@ public class droneWithPid : UAV
     float travelledDistance = 0;
     Vector3 wayPoint;
     float minimumAchievedAltitude, maximumAchievedAltitude;
-    // future deletion
-    Stream maximumDistanceStream;
-    StreamWriter maximumDistanceStreamWriter;
-    Stream travelledDistanceStream;
-    StreamWriter travelledDistanceStreamWriter;
-    Stream achievedAltitudesStream;
-    StreamWriter achievedAltitudesStreamWriter;
-    Stream percentageOfFlightOutOfControlVolumeStream;
-    StreamWriter percentageOfFlightOutOfControlVolumeStreamWriter;
-    // end of future deletion
     Stream generalDroneDataStream;
     StreamWriter generalDroneDataStreamWriter;
     Stream droneCollisionDataStream;
@@ -471,9 +428,6 @@ public class droneWithPid : UAV
             {
                 takeoff = false;
                 takeoffTime = Time.timeSinceLevelLoad - startTime;
-                // future deletion
-                saveDataIntoFile(takeoffTimeStream, takeoffTimeStreamWriter, takeoffTime.ToString(), "takeoffTime", "txt");
-                // end of future deletion
                 //flightHeight = transform.position.y;
                 intermediateTime = Time.timeSinceLevelLoad;
                 collisionTripStep = 1;
@@ -487,10 +441,6 @@ public class droneWithPid : UAV
                 // when drone starts delivering, outward Journey time has finished
                 outwardJourney = false;
                 outwardJourneyTime = Time.timeSinceLevelLoad - intermediateTime;
-                // future deletion
-                saveDataIntoFile(outwardJourneyTimeStream, outwardJourneyTimeStreamWriter, outwardJourneyTime.ToString(),
-                    "outwardJourneyTime", "txt");
-                // end of future deletion
                 intermediateTime = Time.timeSinceLevelLoad;
                 collisionTripStep = 2;
                 simulationRoot.gameObject.GetComponent<loadEnv>().increaseDroneThatTransittedToState(14);
@@ -502,10 +452,6 @@ public class droneWithPid : UAV
                 // when drone finishes delivery landing
                 deliveryLanding = false;
                 deliveryLandingTime = Time.timeSinceLevelLoad - intermediateTime;
-                // future deletion
-                saveDataIntoFile(deliveryLandingTimeStream, deliveryLandingTimeStreamWriter, deliveryLandingTime.ToString(),
-                    "deliveryLandingTime", "txt");
-                // end of future deletion
                 intermediateTime = Time.timeSinceLevelLoad;
                 collisionTripStep = 3;
                 simulationRoot.gameObject.GetComponent<loadEnv>().increaseDroneThatTransittedToState(17);
@@ -521,10 +467,6 @@ public class droneWithPid : UAV
                 // when drone finishes delivery takeoff
                 deliveryTakeoff = false;
                 deliveryTakeoffTime = Time.timeSinceLevelLoad - intermediateTime;
-                // future deletion
-                saveDataIntoFile(deliveryTakeoffTimeStream, deliveryTakeoffTimeStreamWriter, deliveryTakeoffTime.ToString(),
-                    "deliveryTakeoffTime", "txt");
-                // end of future deletion
                 intermediateTime = Time.timeSinceLevelLoad;
                 collisionTripStep = 4;
                 simulationRoot.gameObject.GetComponent<loadEnv>().increaseDroneThatTransittedToState(21);
@@ -537,10 +479,6 @@ public class droneWithPid : UAV
                 // when drone starts landing, return trip has finished
                 returnTrip = false;
                 returnTripTime = Time.timeSinceLevelLoad - intermediateTime;
-                // future deletion
-                saveDataIntoFile(returnTripTimeStream, returnTripTimeStreamWriter, returnTripTime.ToString(),
-                    "returnTripTime", "txt");
-                // end of future deletion
                 intermediateTime = Time.timeSinceLevelLoad;
                 collisionTripStep = 5;
                 simulationRoot.gameObject.GetComponent<loadEnv>().increaseDroneThatTransittedToState(33);
@@ -552,9 +490,6 @@ public class droneWithPid : UAV
                 // when drone finishes landing
                 landing = false;
                 landingTime = Time.timeSinceLevelLoad - intermediateTime;
-                // future deletion
-                saveDataIntoFile(landingTimeStream, landingTimeStreamWriter, landingTime.ToString(), "landingTime", "txt");
-                // end of future deletion
                 simulationRoot.gameObject.GetComponent<loadEnv>().increaseDroneThatTransittedToState(36);
                 simulationRoot.gameObject.GetComponent<loadEnv>().increaseDroneThatReachedState(13);
                 tripState = 13;
@@ -595,23 +530,6 @@ public class droneWithPid : UAV
         }
         if (finishedCmds == true)
         {
-            // future deletion
-            float totalTravelTime = Time.timeSinceLevelLoad - startTime;
-            // if 2, 3, 4) the drone finishes in the stable time, we must consider the metrics about the trip
-            if (Time.timeSinceLevelLoad > minimumStableTime && Time.timeSinceLevelLoad < maximumStableTime)
-            {
-                // create a file to write the total travel time
-                saveDataIntoFile(totalTravelTimeStableStream, totalTravelTimeStableStreamWriter, totalTravelTime.ToString() /*+ " seconds"*/,
-                    "totalTravelTimeStable", "txt");
-            }
-            else if (Time.timeSinceLevelLoad < maximumStableTime)
-            {
-                // but also consider this metric before the stable table
-                saveDataIntoFile(totalTravelTimeStream, totalTravelTimeStreamWriter, totalTravelTime.ToString() /*+ " seconds"*/,
-                    "totalTravelTime", "txt");
-            }
-            // end of future deletion
-
             // save number of successful trips per interval to plot time series
             GameObject simulationRoot = GameObject.FindWithTag("SimulationRoot");
             simulationRoot.gameObject.GetComponent<loadEnv>().increaseNumberOfSuccessfulTripsPerInterval();
@@ -884,40 +802,6 @@ public class droneWithPid : UAV
                 meanNumberOfDeviations /= numberOfDeviationsPerEvent.Count;
             }
 
-            // future deletion
-            // create a file to write simulation time until collision
-            saveDataIntoFile(timeUntilCollisionStream, timeUntilCollisionStreamWriter, timeUntilCollision.ToString() /*+ 
-                " seconds"*/, "timeUntilCollision", "txt");
-
-            // create a file to write distance of the collision to the base (start location)
-            saveDataIntoFile(collisionDistanceToTheBaseStream, collisionDistanceToTheBaseStreamWriter,
-                collisionDistanceToTheBase.ToString(), "collisionDistanceToTheBase", "txt");
-
-            // create a file to write the position of the collision
-            saveDataIntoFile(collisionPositionStream, collisionPositionStreamWriter, collisionPosition.ToString(),
-                "collisionPosition", "txt");
-
-            /* find out which step of the trip the drone was (takeoff = 0, outwardJourney = 1, deliveryLanding = 2, 
-             * deliveryTakeoff = 3, returnTrip = 4, landing = 5) and save it into a file */
-            saveDataIntoFile(collisionTripStepStream, collisionTripStepStreamWriter, collisionTripStep.ToString(), "collisionTripStep", "txt");
-
-            saveDataIntoFile(whichDronesCollidedStream, whichDronesCollidedStreamWriter, collisionTripStepOfWhichDronesCollided, "whichDronesCollided", "txt");
-
-            saveDataIntoFile(hasCollidedAfterDeviationAndHowManyDeviationsStream, hasCollidedAfterDeviationAndHowManyDeviationsStreamWriter,
-                    hasCollidedAfterDeviation.ToString() + " " + numberOfDeviations.ToString(),
-                    "hasCollidedAfterDeviationAndHowManyDeviations", "txt");
-
-            saveDataIntoFile(collidedDroneWasTheFirstDetectedDroneStream, collidedDroneWasTheFirstDetectedDroneStreamWriter,
-                    collidedDroneWasTheFirstDetectedDrone.ToString(), "collidedDroneWasTheFirstDetectedDrone", "txt");
-
-            saveDataIntoFile(totalDetectedDronesStream, totalDetectedDronesStreamWriter, totalDetectedDronesNames,
-                    "totalDetectedDronesAtCollision", "txt");
-
-            // create a file to save all the drones that this drone detected (and tried to avoid) and the collisionTripStep
-            saveDataIntoFile(totalDetectedDronesAndCollisionTripStepStream, totalDetectedDronesAndCollisionTripStepStreamWriter,
-                totalDetectedDronesNames + "," + collisionTripStep.ToString(), "totalDetectedDronesAtCollisionAndCollisionTripStep", "txt");
-            // end of future deletion
-
             string droneCollisionData = executionNumber + "," + name.Substring(6) + "," + collisionDistanceToTheBase.ToString() + "," + timeUntilCollision.ToString() /*+ " seconds"*/ + "," +  
                 collisionPosition.x.ToString() + "," + collisionPosition.y.ToString() + "," + collisionPosition.z.ToString() + "," + 
                 collisionTripStep.ToString();
@@ -939,35 +823,11 @@ public class droneWithPid : UAV
                     otherDroneDirectionOnCollision = selectDirection(otherDirection);
                 }
 
-                // future deletion
-                // create a file to save the collisionTripStep of the drones that collided
-                saveDataIntoFile(whichPairOfDronesCollidedStream, whichPairOfDronesCollidedStreamWriter, collisionTripStepOfPairsThatCollided,
-                    "whichPairOfDronesCollided", "txt");
-
-                // create a file to save which drones collided
-                saveDataIntoFile(whichPairOfDronesCollidedForRealStream, whichPairOfDronesCollidedForRealStreamWriter,
-                    whichPairOfDronesCollided, "whichPairOfDronesCollidedForReal", "txt");
-
-                saveDataIntoFile(droneDirectionOnCollisionStream, droneDirectionOnCollisionStreamWriter, droneDirectionOnCollision.ToString() + ", " +
-                    otherDroneDirectionOnCollision.ToString(), "dronesDirectionOnCollision", "txt");
-
-                // create a file to write the deviation state at collision
-                saveDataIntoFile(deviationStateAtCollisionStream, deviationStateAtCollisionStreamWriter,
-                    "deviationStateAtCollision,other.deviationStateAtCollision\n" + deviationStateAtCollision.ToString() +
-                    "," + otherDrone.deviationStateAtCollision.ToString(), "deviationStateAtCollision", "txt");
-                // end of future deletion
-
                 droneCollisionData = droneCollisionData + "," + collisionTripStepOfPairsThatCollided + "," + whichPairOfDronesCollided + "," + 
                     droneDirectionOnCollision.ToString() + "," + otherDroneDirectionOnCollision.ToString() + "," + deviationStateAtCollision.ToString() + 
                     "," + otherDrone.deviationStateAtCollision.ToString();
             } else
             {
-                // future deletion
-                // create a file to write the deviation state at collision
-                saveDataIntoFile(deviationStateAtCollisionStream, deviationStateAtCollisionStreamWriter,
-                    "deviationStateAtCollision\n" + deviationStateAtCollision.ToString(), "deviationStateAtCollision", "txt");
-                // end of future deletion
-
                 droneCollisionData = droneCollisionData + ",,," + droneDirectionOnCollision.ToString() + ",," + deviationStateAtCollision.ToString() + ",";
             }
 
@@ -979,50 +839,22 @@ public class droneWithPid : UAV
                 droneCollisionData = droneCollisionData + "," + totalNumberOfDeviations.ToString() + "," + takeoffNumberOfDeviations.ToString() + "," + 
                     outwardJourneyNumberOfDeviations.ToString() + "," + deliveryNumberOfDeviations.ToString() + "," + returnTripNumberOfDeviations.ToString() + 
                     "," + landingNumberOfDeviations.ToString() + "," + meanNumberOfDeviations.ToString();
-
-                // future deletion
-                // create a file to write the total number of deviations
-                saveDataIntoFile(numberOfDeviationsStream, numberOfDeviationsStreamWriter, totalNumberOfDeviations.ToString() + "," +
-                    takeoffNumberOfDeviations.ToString() + "," + outwardJourneyNumberOfDeviations.ToString() + "," +
-                    deliveryNumberOfDeviations.ToString() + "," + returnTripNumberOfDeviations.ToString() + ",," +
-                    meanNumberOfDeviations.ToString(), "numberOfDeviations", "txt");
-                // end of future deletion
             }
             else if (collisionTripStep > 3)
             {
                 droneCollisionData = droneCollisionData + "," + totalNumberOfDeviations.ToString() + "," + takeoffNumberOfDeviations.ToString() + "," +
                     outwardJourneyNumberOfDeviations.ToString() + "," + deliveryNumberOfDeviations.ToString() + "," + returnTripNumberOfDeviations.ToString() +
                     ",," + meanNumberOfDeviations.ToString();
-                
-                // future deletion
-                // create a file to write the total number of deviations
-                saveDataIntoFile(numberOfDeviationsStream, numberOfDeviationsStreamWriter, totalNumberOfDeviations.ToString() + "," +
-                    takeoffNumberOfDeviations.ToString() + "," + outwardJourneyNumberOfDeviations.ToString() + "," +
-                    deliveryNumberOfDeviations.ToString() + ",,," + meanNumberOfDeviations.ToString(), "numberOfDeviations", "txt");
-                // end of future deletion
             }
             else if (collisionTripStep > 1)
             {
                 droneCollisionData = droneCollisionData + "," + totalNumberOfDeviations.ToString() + "," + takeoffNumberOfDeviations.ToString() + "," + 
                     outwardJourneyNumberOfDeviations.ToString() + "," + deliveryNumberOfDeviations.ToString() + ",,," + meanNumberOfDeviations.ToString();
-
-                // future deletion
-                // create a file to write the total number of deviations
-                saveDataIntoFile(numberOfDeviationsStream, numberOfDeviationsStreamWriter, totalNumberOfDeviations.ToString() + "," +
-                    takeoffNumberOfDeviations.ToString() + "," + outwardJourneyNumberOfDeviations.ToString() + ",,,," +
-                    meanNumberOfDeviations.ToString(), "numberOfDeviations", "txt");
-                // end of future deletion
             }
             else if (collisionTripStep > 0)
             {
                 droneCollisionData = droneCollisionData + "," + totalNumberOfDeviations.ToString() + "," + takeoffNumberOfDeviations.ToString() + "," +
                     outwardJourneyNumberOfDeviations.ToString() + ",,,," + meanNumberOfDeviations.ToString();
-
-                // future deletion
-                // create a file to write the total number of deviations
-                saveDataIntoFile(numberOfDeviationsStream, numberOfDeviationsStreamWriter, totalNumberOfDeviations.ToString() + ",,,,,," +
-                    meanNumberOfDeviations.ToString(), "numberOfDeviations", "txt");
-                // end of future deletion
             } else
             {
                 droneCollisionData = droneCollisionData + "," + totalNumberOfDeviations.ToString() + "," + takeoffNumberOfDeviations.ToString() + ",,,,," + 
@@ -2469,13 +2301,6 @@ public class droneWithPid : UAV
                     meanNumberOfDeviations /= numberOfDeviationsPerEvent.Count;
                 }
 
-                // future deletion
-                saveDataIntoFile(numberOfDeviationsStream, numberOfDeviationsStreamWriter, totalNumberOfDeviations.ToString() + "," +
-                    takeoffNumberOfDeviations.ToString() + "," + outwardJourneyNumberOfDeviations.ToString() + "," +
-                    deliveryNumberOfDeviations.ToString() + "," + returnTripNumberOfDeviations.ToString() + "," + landingNumberOfDeviations.ToString()
-                    + "," + meanNumberOfDeviations.ToString(), "numberOfDeviations", "txt");
-                // end of future deletion
-
                 // create a csv to write all the drone general data, whether it collided or not
                 generalDroneData = generalDroneData + "," + totalNumberOfDeviations.ToString() + "," + 
                     takeoffNumberOfDeviations.ToString() + "," + outwardJourneyNumberOfDeviations.ToString() + "," + deliveryNumberOfDeviations.ToString() + "," 
@@ -2497,25 +2322,6 @@ public class droneWithPid : UAV
             }
 
             saveDataIntoFile(generalDroneDataStream, generalDroneDataStreamWriter, generalDroneData, "generalDroneData", "csv");
-
-            // future deletion
-            // create a file to write the maximum distance to the base achieved by the drone
-            saveDataIntoFile(maximumDistanceStream, maximumDistanceStreamWriter, maximumDistance.ToString(),
-            "maximumDistance", "txt");
-
-            // create a file to write the travelled distance
-            saveDataIntoFile(travelledDistanceStream, travelledDistanceStreamWriter, travelledDistance.ToString(),
-                "travelledDistance", "txt");
-
-            // create a file to write the measured minimum and maximum altitude achieved during flight
-            saveDataIntoFile(achievedAltitudesStream, achievedAltitudesStreamWriter,
-                "minimumAchievedAltitude,maximumAchievedAltitude\n" + minimumAchievedAltitude.ToString() +
-                "," + maximumAchievedAltitude.ToString(), "achievedAltitudes", "txt");
-
-            // create a file to write the percentage of flight that occurred out of the control volume
-            saveDataIntoFile(percentageOfFlightOutOfControlVolumeStream, percentageOfFlightOutOfControlVolumeStreamWriter,
-                percentageOfFlightOutOfControlVolume.ToString(), "percentageOfFlightOutOfControlVolume", "txt");
-            // end of future deletion
         }
         else if (Time.timeSinceLevelLoad < maximumStableTime)
         {
