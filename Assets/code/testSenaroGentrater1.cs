@@ -30,7 +30,7 @@ namespace teste
         int numberOfMoveCmds = 1;
         List<Vector3> currentStartLocations;
         int numberOfDronesIndex;
-        float[] averageArrivalRate = { /*2/ 114.5824f, 5/ 114.5824f, 10/ 114.5824f, 2/60f, 4/60f, 6/60f,*/ 12/60f }; // based on the average total travel time of DoNothing
+        float[] averageArrivalRate = { /*2/ 114.5824f, 5/ 114.5824f, 10/ 114.5824f,*/ 2/60f, 4/60f, 6/60f, 12/60f }; // based on the average total travel time of DoNothing
         int[] droneNumbers = { 2000, 2000, 2000, 2000 }; //{ 2, 5, 10, 20, 50, 100, 200 /*100, 2, 5, 10, 20, 50, 100 /*, 100, 100, 200, 200 /*500*/ }; //{1, 10, 100, 200};
         int numberOfCases = 1;
         int rangexz = 450, rangey = 1;

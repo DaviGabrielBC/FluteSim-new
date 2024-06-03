@@ -2,7 +2,7 @@ clear all; close all; clc;
 
 cd 'C:/Users/fabio/Dropbox/UNICAMP/Pós-doc/UTSIM/PSUT_Drones_Simuation-Test-cases-genration/';
 
-numberOfExecutions = 19;
+numberOfExecutions = 2;
 
 medias = [];
 intervalos = [];
@@ -65,61 +65,59 @@ set(gcf, 'Position',  [100, 100, 500, 318])
 % ylabel('Número de drones colidentes');
 % legend('FazerNada', 'SeoKimTsourdos', 'SingleDrone', 'MultiDrone', 'SpeedDrone', 'Location', 'northwest'); %, 'FontSize', 30, 'Location', 'northwest');%, 'Orientation', 'horizontal');
 
-% function[medias, intervalos, mediasNC, mediasND, matrizColisoes, matrizDrones] = calculateNumberOfCollisions2(numberOfExecutions)
-%     cd SimulationResults;
-%     foldersNames = dir('*');
-%     foldersNames = {foldersNames.name};
-% 
-%     mediaFinal = [];
-%     desvioPadraoFinal = [];
-%     intervaloConfianca = [];
-%     mediaFinalNC = [];
-%     mediaFinalND = [];
-%     matrizColisoesFinal = [];
-%     matrizDronesFinal = [];
-%     
-%     if (length(foldersNames) - 1 < 3)
-%         final = 3;
-%     else
-%         final = length(foldersNames) - 1;
-%     end
-%     
-%     for simulation = 3:1:final
-%         cd(char(foldersNames(simulation)));
-% 
-%         finalSimulationData = readtable('finalSimulationData.txt');
-% 
-%         numeroDeColisoes = table2array(finalSimulationData(1:numberOfExecutions,1025));
-%         
-%         numeroDeDrones = table2array(finalSimulationData(1:numberOfExecutions,1026));
-%         
-%         porcentagemDeColisoes = (numeroDeColisoes ./ numeroDeDrones) * 100;
-%         
-%         media = mean(porcentagemDeColisoes);
-% 
-%         mediaFinal = [mediaFinal; media];
-%         desvioPadraoFinal = [desvioPadraoFinal; std(porcentagemDeColisoes)];
-%         intervaloConfianca = [intervaloConfianca; 0.357838829*desvioPadraoFinal(length(desvioPadraoFinal))];
-%         
-%         mediaNumeroDeColisoes = mean(numeroDeColisoes);
-%         mediaNumeroDeDrones = mean(numeroDeDrones);
-%         mediaFinalNC = [mediaFinalNC; mediaNumeroDeColisoes];
-%         mediaFinalND = [mediaFinalND; mediaNumeroDeDrones];
-%         matrizColisoesFinal = [matrizColisoesFinal numeroDeColisoes];
-%         matrizDronesFinal = [matrizDronesFinal numeroDeDrones];
-% 
-%         cd '..';
-%     end
-% 
-%     medias = mediaFinal;%[mediaFinal(3); mediaFinal(6); mediaFinal(1); mediaFinal(4); mediaFinal(2); mediaFinal(5)];
-%     desvios = desvioPadraoFinal;%[desvioPadraoFinal(3); desvioPadraoFinal(6); desvioPadraoFinal(1); desvioPadraoFinal(4); desvioPadraoFinal(2); desvioPadraoFinal(5)];
-%     intervalos = intervaloConfianca;%[intervaloConfianca(3); intervaloConfianca(6); intervaloConfianca(1); intervaloConfianca(4); intervaloConfianca(2); intervaloConfianca(5)];
-%     mediasNC = mediaFinalNC;
-%     mediasND = mediaFinalND;
-%     matrizColisoes = matrizColisoesFinal;
-%     matrizDrones = matrizDronesFinal;
-%     
-%     cd '..';
-% end
+function[medias, intervalos, mediasNC, mediasND, matrizColisoes, matrizDrones] = calculateCollisionRate(numberOfExecutions)
+    cd SimulationResults;
+    foldersNames = dir('*');
+    foldersNames = {foldersNames.name};
 
+    mediaFinal = [];
+    desvioPadraoFinal = [];
+    intervaloConfianca = [];
+    mediaFinalNC = [];
+    mediaFinalND = [];
+    matrizColisoesFinal = [];
+    matrizDronesFinal = [];
+    
+    if (length(foldersNames) - 1 < 3)
+        final = 4;
+    else
+        final = length(foldersNames) - 3;
+    end
+    
+    for simulation = 4:1:final
+        cd(char(foldersNames(simulation)));
 
+        generalSimulationData = readtable('generalSimulationData.csv');
+
+        numeroDeColisoes = table2array(generalSimulationData(1:numberOfExecutions,44));
+        
+        numeroDeDrones = table2array(generalSimulationData(1:numberOfExecutions,45));
+        
+        taxaDeColisoes = (numeroDeColisoes ./ numeroDeDrones) * 100;
+        
+        media = mean(taxaDeColisoes);
+
+        mediaFinal = [mediaFinal; media];
+        desvioPadraoFinal = [desvioPadraoFinal; std(taxaDeColisoes)];
+        intervaloConfianca = [intervaloConfianca; 0.357838829*desvioPadraoFinal(length(desvioPadraoFinal))];
+        
+        mediaNumeroDeColisoes = mean(numeroDeColisoes);
+        mediaNumeroDeDrones = mean(numeroDeDrones);
+        mediaFinalNC = [mediaFinalNC; mediaNumeroDeColisoes];
+        mediaFinalND = [mediaFinalND; mediaNumeroDeDrones];
+        matrizColisoesFinal = [matrizColisoesFinal numeroDeColisoes];
+        matrizDronesFinal = [matrizDronesFinal numeroDeDrones];
+
+        cd '..';
+    end
+
+    medias = mediaFinal; %[mediaFinal(3); mediaFinal(6); mediaFinal(1); mediaFinal(4); mediaFinal(2); mediaFinal(5)];
+    desvios = desvioPadraoFinal; %[desvioPadraoFinal(3); desvioPadraoFinal(6); desvioPadraoFinal(1); desvioPadraoFinal(4); desvioPadraoFinal(2); desvioPadraoFinal(5)];
+    intervalos = intervaloConfianca;%[intervaloConfianca(3); intervaloConfianca(6); intervaloConfianca(1); intervaloConfianca(4); intervaloConfianca(2); intervaloConfianca(5)];
+    mediasNC = mediaFinalNC;
+    mediasND = mediaFinalND;
+    matrizColisoes = matrizColisoesFinal;
+    matrizDrones = matrizDronesFinal;
+    
+    cd '..';
+end

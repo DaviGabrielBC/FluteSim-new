@@ -918,7 +918,7 @@ public class droneWithPid : UAV
                 totalDetectedDronesNames + "," + collisionTripStep.ToString(), "totalDetectedDronesAtCollisionAndCollisionTripStep", "txt");
             // end of future deletion
 
-            string droneCollisionData = executionNumber + "," + name + "," + collisionDistanceToTheBase.ToString() + "," + timeUntilCollision.ToString() /*+ " seconds"*/ + "," +  
+            string droneCollisionData = executionNumber + "," + name.Substring(6) + "," + collisionDistanceToTheBase.ToString() + "," + timeUntilCollision.ToString() /*+ " seconds"*/ + "," +  
                 collisionPosition.x.ToString() + "," + collisionPosition.y.ToString() + "," + collisionPosition.z.ToString() + "," + 
                 collisionTripStep.ToString();
 
@@ -2421,7 +2421,7 @@ public class droneWithPid : UAV
         {
             float percentageOfFlightOutOfControlVolume = (float)numberOfTimeStepsOutOfControlVolume / numberOfTimeSteps;
 
-            string generalDroneData = executionNumber + "," + name + "," + maximumDistance.ToString() + "," + travelledDistance.ToString();
+            string generalDroneData = executionNumber + "," + name.Substring(6) + "," + maximumDistance.ToString() + "," + travelledDistance.ToString();
 
             if (!landing)
             {
@@ -2524,7 +2524,7 @@ public class droneWithPid : UAV
                 float totalTravelTime = Time.timeSinceLevelLoad - startTime;
 
                 // but also consider this metric before the stable table
-                saveDataIntoFile(generalDroneDataStream, generalDroneDataStreamWriter, executionNumber + "," + name + "," + ",,,,,,,,,,,,,,,,,,," 
+                saveDataIntoFile(generalDroneDataStream, generalDroneDataStreamWriter, executionNumber + "," + name.Substring(6) + "," + ",,,,,,,,,,,,,,,,,,," 
                     + totalTravelTime.ToString(), "generalDroneData", "csv");
             }
         }
