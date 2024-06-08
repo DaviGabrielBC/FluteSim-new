@@ -6,10 +6,11 @@ Sumário
 4. Lógica da aplicação
 5. Como alterar parâmetros das simulações
 6. Como executar simulações
-	6a. Execuções simultâneas
+        6a. Execuções simultâneas
 7. Nova Coleta de Resultados (Atual)
-	7a. Coleta de Resultados ANTIGA
+        7a. Coleta de Resultados ANTIGA
 8. Como depurar/debuggar a simulação
+9. Modo de teste
 ______________________________________________________________________________________________________
 1.  Ferramentas básicas
 	1. Linguagem de programação: C#
@@ -130,3 +131,21 @@ ________________________________________________________________________________
 8. Como depurar/debuggar a simulação
 
 Para depurar a simulação, basta clicar em Anexar ao Unity no Visual Studio com o projeto aberto e com o Unity aberto e iniciar a simulação. É possível colocar breakpoints, executar linha a linha e ver valores de variáveis. 
+______________________________________________________________________________________________________
+9. Modo de teste
+
+É possível executar testes com dois drones apenas, para testar novas abordagens. Para isso, é necessário modificar dois arquivos, loadEnv.cs e testSenaroGentrater1.cs. Em loadEnv, descomente as linhas:
+
+- 156 (int testI = 0;)
+- 169-179 
+- 239-245
+- 257-280
+- e troque a atribuição da linha 312 por 0.01f (este valor está comentado no final da linha). 
+
+testI = 0 faz o teste de dois drones voando um em direção ao outro a 180º (colisão frontal). Eles têm o mesmo plano de voo: decolar, voar ao destino, pousar, esperar, decolar, voltar e pousar, e começam nas posições (0,1,0) e (200,1,0) e vão para (200,1,0) e (0,1,0).
+ 
+testI = 3 faz o teste de dois drones voando de forma que suas trajetórias se cruzam a 90º (colisão lateral). Além do mesmo plano de voo, eles começam em (0,1,0) e (0,1,100) e vão para (100,1,100) e (0,1,100).
+
+Em testSenaroGentrater1.cs, altere droneNumbers de 2000 para 2.
+
+TODO: implementar uma função modo de teste. 

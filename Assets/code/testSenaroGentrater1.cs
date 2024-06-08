@@ -35,7 +35,7 @@ namespace teste
         int numberOfCases = 1;
         int rangexz = 450, rangey = 1;
         int numberOfExecutions = 30;
-        int minimumFlightHeight = 2;
+        int minimumFlightHeight = 30;
         /* Collision avoidance approach: 0 - DoNothing, 1 - Random detour, 2 - Rightward detour, 3 - Seo et al. / SeoKimKimTsourdos, 
          * 4 - SingleDrone, 5 - MultiDrone, 6 - GeoDrone / SpeedDrone, 7 - Vector Sharing Resolution (VSR) - ParkOhTahk (POT) */
         int collisionAvoidanceApproach = 4;
