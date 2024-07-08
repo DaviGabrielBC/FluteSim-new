@@ -1,6 +1,7 @@
 #cd SimulationResults
-for folder in 2000-0 2000-1 2000-2 2000-3; do
+for folder in */; do
         cd $folder
+	echo $folder
 
 	# remove a palavra drone, os caracteres "(" e ")" e quebras de linha
 	find . -type f -iname "droneCollisionData-*.txt" -exec sed -i 's/drone //g' {} +

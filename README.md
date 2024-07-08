@@ -18,8 +18,8 @@ ________________________________________________________________________________
 		1. Cursos sobre Unity: https://www.coursera.org/specializations/programming-unity-game-development   Não é necessário assistir todas as aulas, mas pode ajudar em algum ponto específico. Esse curso é gratuito; basta você se inscrever em cada curso individualmente (a versão paga cobre o certificado e avaliação de atividades, o que não é necessário). 
 ______________________________________________________________________________________________________
 2. Requisitos de instalação
-1. Instalar Unity 2022.3.22f1 (64-bit) (versão do simulador original: 2017.3.1f1)
-2. Eu estou usando em Windows
+	1. Instalar Unity 2022.3.22f1 (64-bit) (versão do simulador original: 2017.3.1f1)
+	2. Eu estou usando em Windows
 ______________________________________________________________________________________________________
 3. Versões do Simulador
 	1. UTSim original: https://github.com/AmrBarghouthi/PSUT_Drones_Simuation 
@@ -27,7 +27,7 @@ ________________________________________________________________________________
 	2. Artigos: 
 		1. CoUrb 2021: https://sol.sbc.org.br/index.php/courb/article/view/17113 
 		2. CoUrb 2022: https://sol.sbc.org.br/index.php/courb/article/view/21446 
-		3. IEEE T-ITS: https://ieeexplore.ieee.org/document/10318074
+		3. IEEE T-ITS 2024: https://ieeexplore.ieee.org/document/10318074
 		4. FiCloud 2023: https://ieeexplore.ieee.org/document/10410805
 		5. SBRC 2024 - Pousos e Decolagens: TBD
 		6. SBRC 2024 - Atraso de Comunicação: TBD
@@ -139,13 +139,15 @@ ________________________________________________________________________________
 - 156 (int testI = 0;)
 - 169-179 
 - 239-245
-- 257-280
-- e troque a atribuição da linha 312 por 0.01f (este valor está comentado no final da linha). 
+- 257-280 e 
+- troque a atribuição da linha 312 por 0.01f (este valor está comentado no final da linha). 
+
+Em testSenaroGentrater1.cs, altere droneNumbers de 2000 para 2.
+
+Recomendo alterar Time.timeScale para 1 (linha 345 em Start() em loadEnv) em testes, para facilitar a visualização. timeScale pode acelerar (> 1) ou retardar a simulação (< 1), caso o computador tenha recursos suficientes (processamento).
 
 testI = 0 faz o teste de dois drones voando um em direção ao outro a 180º (colisão frontal). Eles têm o mesmo plano de voo: decolar, voar ao destino, pousar, esperar, decolar, voltar e pousar, e começam nas posições (0,1,0) e (200,1,0) e vão para (200,1,0) e (0,1,0).
  
-testI = 3 faz o teste de dois drones voando de forma que suas trajetórias se cruzam a 90º (colisão lateral). Além do mesmo plano de voo, eles começam em (0,1,0) e (0,1,100) e vão para (100,1,100) e (0,1,100).
-
-Em testSenaroGentrater1.cs, altere droneNumbers de 2000 para 2.
+testI = 3 faz o teste de dois drones voando de forma que suas trajetórias se cruzam a 90º (colisão lateral). Além do mesmo plano de voo, eles começam em (0,1,0) e (0,1,100) e vão para (100,1,100) e (0,1,100). 
 
 TODO: implementar uma função modo de teste. 

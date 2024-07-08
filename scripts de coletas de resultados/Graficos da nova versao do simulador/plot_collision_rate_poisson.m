@@ -49,8 +49,9 @@ figure
 hBar = bar(medias,1);   
 % compute bar centers
 %xBar=cell2mat(get(hBar,'XData')).' + [hBar.XOffset];  % Note: ‘XOffset’ Is An Undocumented Feature; This Selects The ‘bar’ Centres
+xBar=get(hBar,'XData').' + [hBar.XOffset];  % Note: ‘XOffset’ Is An Undocumented Feature; This Selects The ‘bar’ Centres
 hold on
-%hEB=errorbar(xBar,medias,intervalos,'.k');
+hEB=errorbar(xBar,medias,intervalos,'.k');
 
 set(gca, 'XTickLabel',{'2','4','6','12'})
 xlabel('Arrival rate (drones/min)');%, 'Fontsize', 30);
