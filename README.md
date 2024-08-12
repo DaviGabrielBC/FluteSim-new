@@ -15,7 +15,7 @@ ________________________________________________________________________________
 1.  Ferramentas básicas
 	1. Linguagem de programação: C#
 	2. Motor de jogo Unity
-		1. Cursos sobre Unity: https://www.coursera.org/specializations/programming-unity-game-development   Não é necessário assistir todas as aulas, mas pode ajudar em algum ponto específico. Esse curso é gratuito; basta você se inscrever em cada curso individualmente (a versão paga cobre o certificado e avaliação de atividades, o que não é necessário). 
+		1. Quatro cursos sobre Unity: https://www.coursera.org/specializations/programming-unity-game-development   Não é necessário assistir todas as aulas, mas pode ajudar em algum ponto específico. Esse curso é gratuito; basta você se inscrever em cada curso individualmente (a versão paga cobre o certificado e avaliação de atividades, o que não é necessário). 
 ______________________________________________________________________________________________________
 2. Requisitos de instalação
 	1. Instalar Unity 2022.3.22f1 (64-bit) (versão do simulador original: 2017.3.1f1)

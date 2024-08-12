@@ -1854,7 +1854,7 @@ public class droneWithPid : UAV
                 Vector3 lineOfSightVector = otherDrone.transform.position - transform.position;
                 double range;
 
-                // POT algorithm
+                // POT algorithm (VSR)
                 if (collisionAvoidanceApproach == 7)
                 {
                     Vector3 rm = Vector3.Cross(Vector3.Normalize(-relativeVelocity), 
@@ -1887,7 +1887,7 @@ public class droneWithPid : UAV
                         }
                     }
                 }
-                // end of POT algorithm
+                // end of POT algorithm (VSR)
                 else
                 {
                     range = Vector3.Dot(lineOfSightVector, relativeVelocity);
