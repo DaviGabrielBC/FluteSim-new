@@ -29,8 +29,8 @@ ________________________________________________________________________________
 		2. CoUrb 2022: https://sol.sbc.org.br/index.php/courb/article/view/21446 
 		3. IEEE T-ITS 2024: https://ieeexplore.ieee.org/document/10318074
 		4. FiCloud 2023: https://ieeexplore.ieee.org/document/10410805
-		5. SBRC 2024 - Pousos e Decolagens: TBD
-		6. SBRC 2024 - Atraso de Comunicação: TBD
+		5. SBRC 2024 - Pousos e Decolagens: https://sol.sbc.org.br/index.php/sbrc/article/view/29808
+		6. SBRC 2024 - Atraso de Comunicação: https://sol.sbc.org.br/index.php/sbrc/article/view/29813
 ______________________________________________________________________________________________________
 4. Lógica da aplicação
 
