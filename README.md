@@ -19,7 +19,7 @@ ________________________________________________________________________________
 ______________________________________________________________________________________________________
 2. Requisitos de instalação
 	1. Instalar Unity 2022.3.22f1 (64-bit) (versão do simulador original: 2017.3.1f1)
-	2. Eu estou usando em Windows
+	2. Eu estou usando em Windows, mas tem versões para Mac (testada) e Linux
 ______________________________________________________________________________________________________
 3. Versões do Simulador
 	1. UTSim original: https://github.com/AmrBarghouthi/PSUT_Drones_Simuation 
