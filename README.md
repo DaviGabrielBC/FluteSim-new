@@ -17,10 +17,12 @@ ________________________________________________________________________________
 	1.1. Linguagem de programação: C#
 	1.2. Motor de jogo Unity
 		1. Quatro cursos sobre Unity: https://www.coursera.org/specializations/programming-unity-game-development   Não é necessário assistir todas as aulas, mas pode ajudar em algum ponto específico. Esse curso era gratuito, bastando se inscrever em cada curso individualmente. Parece que agora é pago, então você pode procurar outros materiais sobre Unity e C#. 
+		2. Este vídeo pode ajudar a iniciar na Unity: https://www.youtube.com/watch?v=lgUIx75fJ_E 
 ______________________________________________________________________________________________________
 2. Requisitos de instalação
 
 	2.1. Instalar Unity 2022.3.22f1 (64-bit) (versão do simulador original: 2017.3.1f1)
+		2.1.1. Este processo vai instalar o Visual Studio também
 	2.2. Eu estou usando em Windows, mas tem versões para Mac (testada) e Linux
 ______________________________________________________________________________________________________
 3. Versões do Simulador
