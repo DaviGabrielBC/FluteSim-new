@@ -8,7 +8,8 @@ Summary
 6. How to run simulations
 	6a. Simultaneous executions
 7. New Result Collection (Current)
-	7a. OLD Result Collection
+	7a. Results Dashboard
+	7b. OLD Result Collection
 8. How to debug the simulation
 9. Test mode
 ______________________________________________________________________________________________________
@@ -93,7 +94,7 @@ The "Scene" tab shows the simulation scenario with all drones. You can press CTR
 _____________________________________________________________________________________________________
 6a. Simultaneous executions
 
-To run simultaneous simulations on the same machine, each simultaneous simulation must have a different Project name before starting the simulation. To do this, in the Unity editor, go to Edit -> Project Settings -> Player. The Inspector tab will open on the right side. In it, change the Product Name (for example, DroneSimulation2, DroneSimulation3, etc.), ensuring that all simultaneous simulations have different names. After that, start running each simulation. It is interesting to check how much processing the simulations are using to know the number of possible simultaneous simulations (type CTRL + ALT + DEL and open the task manager, go to the processes tab, and see CPU). It may also be interesting to monitor the temperature of the components with some software such as HWMonitor.
+To run simultaneous simulations on the same machine, each simultaneous simulation must have a different Project name before starting the simulation. To do this, in the Unity editor, go to Edit -> Project Settings -> Player. The Inspector tab will open on the right side. In it, change the Product Name (for example, DroneSimulation2, DroneSimulation3, etc.), ensuring that all simultaneous simulations have different names. After that, start running each simulation. It is interesting to check how much processing the simulations are using to know the number of possible simultaneous simulations (type CTRL + ALT + DEL and open the task manager, go to the processes tab, and see CPU). It may also be interesting to monitor the temperature of the components with some software such as HWMonitor. It may not work for Unity 2022 but with Unity 2017 works.
 _____________________________________________________________________________________________________
 7. New Results Collection (Current)
 
@@ -122,7 +123,11 @@ Details and steps for collecting results are as follows:
 		4.2.2. Number of collisions per time interval
 		4.2.3. Number of successful trips per time interval
 _____________________________________________________________________________________________________
-7a. OLD Results Collection
+7a. Results Dashboard
+
+Israel S. Barros (UFABC master's student) implemented a results dashboard in Python, which accepts as input the three results files compiled by the file "1-collectResults-v2.sh" and plots the main graphs. This dashboard can help beginners in the simulator and give a quick look at the results. Its repository is stored at: https://github.com/raelbarros/Streamlit_FluteSim.
+_____________________________________________________________________________________________________
+7b. OLD Results Collection
 
 All simulations generate a SimulationResults folder in the project root folder. If there is already a subfolder with the same name that the current simulation will use, the simulation will generate an error so as not to overwrite results from previous simulations. Within this folder, several files with the simulation results are generated.
 

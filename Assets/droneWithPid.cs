@@ -1654,6 +1654,7 @@ public class droneWithPid : UAV
 
         UpdateTripStateAndStateTransitionsForInitialDetour();
 
+        // VSR algorithm
         if (collisionAvoidanceApproach == 7)
         {
             Vector3 Va = Vector3.Normalize(target - transform.position) * speed;

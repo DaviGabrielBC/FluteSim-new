@@ -30,7 +30,7 @@ namespace teste
         int numberOfMoveCmds = 1;
         List<Vector3> currentStartLocations;
         int numberOfDronesIndex;
-        float[] averageArrivalRate = { /*2/ 114.5824f, 5/ 114.5824f, 10/ 114.5824f,*/ 2/60f, 4/60f, 6/60f, 12/60f }; // based on the average total travel time of DoNothing
+        float[] averageArrivalRate = { /*2/ 114.5824f, 5/ 114.5824f, 10/ 114.5824f, 2/60f, 4/60f,*/ 6/60f, 12/60f }; // based on the average total travel time of DoNothing
         int[] droneNumbers = { 2000, 2000, 2000, 2000 }; //{ 2, 5, 10, 20, 50, 100, 200 /*100, 2, 5, 10, 20, 50, 100 /*, 100, 100, 200, 200 /*500*/ }; //{1, 10, 100, 200};
         int numberOfCases = 1;
         int rangexz = 450, rangey = 1;
@@ -38,7 +38,7 @@ namespace teste
         int minimumFlightHeight = 30;
         /* Collision avoidance approach: 0 - DoNothing, 1 - Random detour, 2 - Rightward detour, 3 - Seo et al. / SeoKimKimTsourdos, 
          * 4 - SingleDrone, 5 - MultiDrone, 6 - GeoDrone / SpeedDrone, 7 - Vector Sharing Resolution (VSR) - ParkOhTahk (POT) */
-        int collisionAvoidanceApproach = 4;
+        int collisionAvoidanceApproach = 0;
         float droneMaxInitialSpeed = 20;
         int simulationTimeInMinutes = 50;
         int maximumStableTime = 2800;
