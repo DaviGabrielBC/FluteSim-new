@@ -18,7 +18,8 @@ ________________________________________________________________________________
 	1.1. Programming language: C#
 	1.2. Unity game engine
 		1.2.1. Four courses on Unity: https://www.coursera.org/specializations/programming-unity-game-development It is not necessary to watch all the classes, but it may help at some specific point. This course was free, you just have to sign up for each course individually. It seems that now it is paid, so you can look for other free materials about Unity and C#.
-		1.2.2. This video may help begin with Unity: https://www.youtube.com/watch?v=lgUIx75fJ_E 
+		1.2.2. This video may help begin with Unity: https://www.youtube.com/watch?v=lgUIx75fJ_E.
+		1.2.3. Book: CHAMILLARD, A.T. Beginning Programming in C# with Unity. 1st ed. Colorado Springs, Colorado, USA: Burning Teddy, 2017. Available at: https://github.com/shannonasmith/C_Sharp_books/blob/main/Beginning%20C%23%20Programming%20with%20Unity%20-%20Visual%20Studio%20Edition%20(2017).pdf. 
 ______________________________________________________________________________________________________
 2. Installation requirements
 
