@@ -16,28 +16,28 @@ ________________________________________________________________________________
 1.  Ferramentas básicas
 
 	1.1. Linguagem de programação: C#
-	1.2. Motor de jogo Unity
-		1. Quatro cursos sobre Unity: https://www.coursera.org/specializations/programming-unity-game-development   Não é necessário assistir todas as aulas, mas pode ajudar em algum ponto específico. Esse curso era gratuito, bastando se inscrever em cada curso individualmente. Parece que agora é pago, então você pode procurar outros materiais sobre Unity e C#. 
-		2. Este vídeo pode ajudar a iniciar na Unity: https://www.youtube.com/watch?v=lgUIx75fJ_E.
-		3. Livro: CHAMILLARD, A.T. Beginning C# Programming with Unity. 1. ed. Colorado Springs, Colorado, EUA: Burning Teddy, 2017. Disponível em: https://github.com/shannonasmith/C_Sharp_books/blob/main/Beginning%20C%23%20Programming%20with%20Unity%20-%20Visual%20Studio%20Edition%20(2017).pdf. 
+        1.2. Motor de jogo Unity
+                1. Quatro cursos sobre Unity: https://www.coursera.org/specializations/programming-unity-game-development   Não é necessário assistir todas as aulas, mas pode ajudar em algum ponto específico. Esse curso era gratuito, bastando se inscrever em cada curso individualmente. Parece que agora é pago, então você pode procurar outros materiais sobre Unity e C#. 
+                2. Este vídeo pode ajudar a iniciar na Unity: https://www.youtube.com/watch?v=lgUIx75fJ_E.
+                3. Livro: CHAMILLARD, A.T. Beginning C# Programming with Unity. 1. ed. Colorado Springs, Colorado, EUA: Burning Teddy, 2017. Disponível em: https://github.com/shannonasmith/C_Sharp_books/blob/main/Beginning%20C%23%20Programming%20with%20Unity%20-%20Visual%20Studio%20Edition%20(2017).pdf.
 ______________________________________________________________________________________________________
 2. Requisitos de instalação
 
 	2.1. Instalar Unity 2022.3.22f1 (64-bit) (versão do simulador original: 2017.3.1f1)
-		2.1.1. Este processo vai instalar o Visual Studio também
-	2.2. Eu estou usando em Windows, mas tem versões para Mac (testada) e Linux
+                2.1.1. Este processo vai instalar o Visual Studio também
+        2.2. Eu estou usando em Windows, mas tem versões para Mac (testada) e Linux
 ______________________________________________________________________________________________________
 3. Versões do Simulador
 
 	3.1. UTSim original: https://github.com/AmrBarghouthi/PSUT_Drones_Simuation 
 		O artigo "UTSim: A framework and simulator for UAV air traffic integration, control, and communication" dá uma boa visão sobre ele.
-	3.2. Artigos: 
-		3.2.1. CoUrb 2021 (português): https://sol.sbc.org.br/index.php/courb/article/view/17113 
-		3.2.2. CoUrb 2022 (português): https://sol.sbc.org.br/index.php/courb/article/view/21446 
-		3.2.3. IEEE T-ITS 2024: https://ieeexplore.ieee.org/document/10318074
-		3.2.4. FiCloud 2023: https://ieeexplore.ieee.org/document/10410805
-		3.2.5. SBRC 2024 - Pousos e Decolagens (português): https://sol.sbc.org.br/index.php/sbrc/article/view/29808
-		3.2.6. SBRC 2024 - Atraso de Comunicação (português): https://sol.sbc.org.br/index.php/sbrc/article/view/29813
+        3.2. Artigos: 
+                3.2.1. CoUrb 2021 (português): https://sol.sbc.org.br/index.php/courb/article/view/17113 
+                3.2.2. CoUrb 2022 (português): https://sol.sbc.org.br/index.php/courb/article/view/21446 
+                3.2.3. IEEE T-ITS 2024: https://ieeexplore.ieee.org/document/10318074
+                3.2.4. FiCloud 2023: https://ieeexplore.ieee.org/document/10410805
+                3.2.5. SBRC 2024 - Pousos e Decolagens (português): https://sol.sbc.org.br/index.php/sbrc/article/view/29808
+                3.2.6. SBRC 2024 - Atraso de Comunicação (português): https://sol.sbc.org.br/index.php/sbrc/article/view/29813
 ______________________________________________________________________________________________________
 4. Lógica da aplicação
 
