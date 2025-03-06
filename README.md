@@ -35,6 +35,7 @@ ________________________________________________________________________________
                 3.2.1. CoUrb 2021 (português): https://sol.sbc.org.br/index.php/courb/article/view/17113 
                 3.2.2. CoUrb 2022 (português): https://sol.sbc.org.br/index.php/courb/article/view/21446 
                 3.2.3. IEEE T-ITS 2024: https://ieeexplore.ieee.org/document/10318074
+                        3.2.3.1 Resultados em Paper Results/IEEE T-ITS Drones in the Big City Results.xlsx
                 3.2.4. FiCloud 2023: https://ieeexplore.ieee.org/document/10410805
                 3.2.5. SBRC 2024 - Pousos e Decolagens (português): https://sol.sbc.org.br/index.php/sbrc/article/view/29808
                 3.2.6. SBRC 2024 - Atraso de Comunicação (português): https://sol.sbc.org.br/index.php/sbrc/article/view/29813
@@ -96,7 +97,7 @@ A aba "Scene" mostra o cenário da simulação com todos os drones. Você pode a
 _____________________________________________________________________________________________________
 6a. Execuções simultâneas
 
-Para executar simulações simultâneas numa mesma máquina, é necessário copiar o projeto para uma outra pasta. Após alterar o projeto como desejado e abri-lo na Unity, cada simulação simultânea deve ter um nome de Projeto diferente antes de iniciar a simulação. Para isso, no editor da Unity, vá em Edit -> Project Settings -> Player. A guia Inspector abrirá do lado direito. Nela, mude o nome de Product Name (exemplo: DroneSimulation2, DroneSimulation3, etc), garantindo que todas as simulações simultâneas tenham nomes diferentes. Após isso, inicie a execução de cada simulação. É interessante verificar quanto processamento as simulações estão usando para saber o número de simulações simultâneas possíveis (digite CTRL + ALT + DEL e abra o gerenciador de tarefas, vá na guia processos e veja CPU). Também pode ser interessante monitorar a temperatura dos componentes com algum software como o HWMonitor. Pode ser que não funcione para Unity 2022, mas com Unity 2017 funciona.
+Para executar simulações simultâneas numa mesma máquina, é necessário copiar o projeto para uma outra pasta. Após alterar o projeto como desejado e abri-lo na Unity, cada simulação simultânea deve ter um nome de Projeto diferente antes de iniciar a simulação. Para isso, no editor da Unity, vá em Edit -> Project Settings -> Player. A guia Inspector abrirá do lado direito. Nela, mude o nome de Product Name (exemplo: DroneSimulation2, DroneSimulation3, etc), garantindo que todas as simulações simultâneas tenham nomes diferentes. Após isso, inicie a execução de cada simulação. É interessante verificar quanto processamento as simulações estão usando para saber o número de simulações simultâneas possíveis (digite CTRL + ALT + DEL e abra o gerenciador de tarefas, vá na guia processos e veja CPU). Também pode ser interessante monitorar a temperatura dos componentes com algum software como o HWMonitor. Pode ser que não funcione para Unity 2022, mas com Unity 2017 funciona. 
 _____________________________________________________________________________________________________
 7. Nova Coleta de Resultados (Atual)
 

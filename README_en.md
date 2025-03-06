@@ -35,6 +35,7 @@ ________________________________________________________________________________
 		3.2.1. CoUrb 2021 (Portuguese): https://sol.sbc.org.br/index.php/courb/article/view/17113
 		3.2.2. CoUrb 2022 (Portuguese): https://sol.sbc.org.br/index.php/courb/article/view/21446
 		3.2.3. IEEE T-ITS 2024: https://ieeexplore.ieee.org/document/10318074
+                        3.2.3.1 Results in Paper Results/IEEE T-ITS Drones in the Big City Results.xlsx
 		3.2.4. FiCloud 2023: https://ieeexplore.ieee.org/document/10410805
 		3.2.5. SBRC 2024 - Takeoffs and Landings (Portuguese): https://sol.sbc.org.br/index.php/sbrc/article/view/29808
 		3.2.6. SBRC 2024 - Communication Delay (Portuguese): https://sol.sbc.org.br/index.php/sbrc/article/view/29813
