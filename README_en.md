@@ -1,4 +1,4 @@
-Summary
+Summary (Documentation in Portuguese in the file README_pt)
 
 1. Basic tools
 2. Installation instructions
@@ -15,30 +15,31 @@ Summary
 ______________________________________________________________________________________________________
 1. Basic tools
 
-	1.1. Programming language: C#
-	1.2. Unity game engine
-		1.2.1. Four courses on Unity: https://www.coursera.org/specializations/programming-unity-game-development It is not necessary to watch all the classes, but it may help at some specific point. This course was free, you just have to sign up for each course individually. It seems that now it is paid, so you can look for other free materials about Unity and C#.
-		1.2.2. This video may help begin with Unity: https://www.youtube.com/watch?v=lgUIx75fJ_E.
-		1.2.3. Book: CHAMILLARD, A.T. Beginning Programming in C# with Unity. 1st ed. Colorado Springs, Colorado, USA: Burning Teddy, 2017. Available at: https://github.com/shannonasmith/C_Sharp_books/blob/main/Beginning%20C%23%20Programming%20with%20Unity%20-%20Visual%20Studio%20Edition%20(2017).pdf. 
+    1. Programming language: C# 
+    2. Unity game engine 
+        1. Four courses on Unity: https://www.coursera.org/specializations/programming-unity-game-development 
+           It is not necessary to watch all the classes, but it may help at some specific point. This course was free, you just have to sign up for each course individually. It seems that now it is paid, so you can look for other free materials about Unity and C#.
+        2. This video may help begin with Unity: https://www.youtube.com/watch?v=lgUIx75fJ_E.
+        3. Book: CHAMILLARD, A.T. Beginning Programming in C# with Unity. 1st ed. Colorado Springs, Colorado, USA: Burning Teddy, 2017. Available at: https://github.com/shannonasmith/C_Sharp_books/blob/main/Beginning%20C%23%20Programming%20with%20Unity%20-%20Visual%20Studio%20Edition%20(2017).pdf. 
 ______________________________________________________________________________________________________
 2. Installation requirements
 
-	2.1. Install Unity 2022.3.22f1 (64-bit) (original UTSim simulator version: 2017.3.1f1)
-		2.1.1. This process will install Visual Studio as well
-	2.2. I'm using it on Windows, but there are versions for Mac (tested) and Linux
+    1. Install Unity 2022.3.22f1 (64-bit) (original UTSim simulator version: 2017.3.1f1)
+        1. This process will install Visual Studio as well
+    2. I'm using it on Windows, but there are versions for Mac (tested) and Linux
 ______________________________________________________________________________________________________
 3. Simulator versions
 
-	3.1. Original UTSim: https://github.com/AmrBarghouthi/PSUT_Drones_Simuation
-		The paper "UTSim: A framework and simulator for UAV air traffic integration, control, and communication" gives a good overview of it. 
-	3.2. Our papers:
-		3.2.1. CoUrb 2021 (Portuguese): https://sol.sbc.org.br/index.php/courb/article/view/17113
-		3.2.2. CoUrb 2022 (Portuguese): https://sol.sbc.org.br/index.php/courb/article/view/21446
-		3.2.3. IEEE T-ITS 2024: https://ieeexplore.ieee.org/document/10318074
-                        3.2.3.1 Results in Paper Results/IEEE T-ITS Drones in the Big City Results.xlsx
-		3.2.4. FiCloud 2023: https://ieeexplore.ieee.org/document/10410805
-		3.2.5. SBRC 2024 - Takeoffs and Landings (Portuguese): https://sol.sbc.org.br/index.php/sbrc/article/view/29808
-		3.2.6. SBRC 2024 - Communication Delay (Portuguese): https://sol.sbc.org.br/index.php/sbrc/article/view/29813
+    1. Original UTSim: https://github.com/AmrBarghouthi/PSUT_Drones_Simuation 
+       The paper "UTSim: A framework and simulator for UAV air traffic integration, control, and communication" gives a good overview of it. 
+    2. Our papers: 
+        1. CoUrb 2021 (Portuguese): https://sol.sbc.org.br/index.php/courb/article/view/17113 
+        2. CoUrb 2022 (Portuguese): https://sol.sbc.org.br/index.php/courb/article/view/21446 
+        3. IEEE T-ITS 2024: https://ieeexplore.ieee.org/document/10318074 
+            1. Results in Paper Results/IEEE T-ITS Drones in the Big City Results.xlsx
+        4. FiCloud 2023: https://ieeexplore.ieee.org/document/10410805
+        5. SBRC 2024 - Takeoffs and Landings (Portuguese): https://sol.sbc.org.br/index.php/sbrc/article/view/29808 
+        6. SBRC 2024 - Communication Delay (Portuguese): https://sol.sbc.org.br/index.php/sbrc/article/view/29813 
 ______________________________________________________________________________________________________
 4. Application logic
 
@@ -46,12 +47,13 @@ To follow the code, you must open the PSUT_Drones_Simuation-Test-cases-genration
 
 The simulation starts with the Assets/test.unity scene. This scene contains an object named  GameObject. When a scene is loaded, the Start() functions of all scripts attached to all objects are called. In the GameObject object, there is the Test Senaro Gentrater 1 script, basically responsible for the simulation parameters and simulation management (Assets/code/testSenaroGentrater1.cs file).
 
-The most important function in this file (testSenaroGentrater1.cs) is Start() (line 178). It manages the simulations, being responsible for 
-	1) finishing the entire execution (after all simulations), 
-	2) defining some PlayerPrefs (parameters that will be used in the next simulation, lines 212-262), 
-	3) defining paths and creating folders for the results of each simulation (makeCase()), 
-	4) loading the scene for the next simulation (emptySpace), and 
-	5) starting it (in the same line).
+The most important function in this file (testSenaroGentrater1.cs) is Start() (line 178). It manages the simulations, being responsible for
+
+    1. finishing the entire execution (after all simulations), 
+    2. defining some PlayerPrefs (parameters that will be used in the next simulation, lines 212-262), 
+    3. defining paths and creating folders for the results of each simulation (makeCase()), 
+    4. loading the scene for the next simulation (emptySpace), and 
+    5. starting it (in the same line). 
 
 This scene (emptySpace) contains three objects (simultionRoot, Directional Light and Camera). In simultionRoot, the Load Env and Comminaction scripts (files Assets/code/loadEnv.cs and Assets/comminaction.cs) are responsible for the current simulation and communication, respectively.
 
@@ -81,12 +83,13 @@ Important variables in this file (lines 32 to 44):
 - maximumStableTime: maximum simulation time in seconds = minimumStableTime + simulation time at stable time in seconds (must be defined empirically with some simulations for each scenario) (example: 3600 in maximumStableTime takes 20 min of clock time to execute and simulates 1h)
 
 Other variables:
-- numberOfCases influences the name of the results folders (the folder name is "numberOfDrones-numberOfCases"). It can be used to simulate several approaches automatically, by adjusting the implementation. It does not change anything if you run each approach separately and simultaneously._____________________________________________________________________________________________________ 
+- numberOfCases influences the name of the results folders (the folder name is "numberOfDrones-numberOfCases"). It can be used to simulate several approaches automatically, by adjusting the implementation. It does not change anything if you run each approach separately and simultaneously. 
+_____________________________________________________________________________________________________ 
 6. How to run simulations 
 
-	6.1. Open UnityHub, add the project (selecting the root folder), and open it. 
-	6.2. In Unity, in the Project tab (usually in the bottom left), go to Assets, open the "test" scene, and press play! 
-	6.3. The simulation ends automatically. 
+    1. Open UnityHub, add the project (selecting the root folder), and open it. 
+    2. In Unity, in the Project tab (usually in the bottom left), go to Assets, open the "test" scene, and press play! 
+    3. The simulation ends automatically. 
 
 You do not need to open Visual Studio and click "attach to Unity" to run the code; this procedure is only necessary to debug the code. 
 
@@ -104,10 +107,10 @@ All simulations generate a SimulationResults folder in the project root folder. 
 
 To transfer the collected results from one machine to another, I recommend compressing the files in a zip or rar and transferring only one file. This recommendation is valid for large amounts of files or very large files.
 
-The scripts for collecting results are in the folder "scripts for collecting results/Graphics of the new version of the simulator". All scripts contain local paths to my computer at their beginning. You should change these paths to the location where you are saving the results. To run the scripts, you can install git via https://git-scm.com/downloads (it installs a terminal together). The bash script "1-collectResults-v2.sh" preprocesses the results (it merges 
-	1) the CSVs per simulation into a single CSV for all simulations, 
-	2) the CSVs for general drone data of each drone into a single CSV for all drones, and 
-	3) the CSVs for drone collision data of each drone into a single CSV for all drones, in addition to placing the labels in each final CSV file). 
+The scripts for collecting results are in the folder "scripts for collecting results/Graphics of the new version of the simulator". All scripts contain local paths to my computer at their beginning. You should change these paths to the location where you are saving the results. To run the scripts, you can install git via https://git-scm.com/downloads (it installs a terminal together). The bash script "1-collectResults-v2.sh" preprocesses the results (it merges \
+    1. the CSVs per simulation into a single CSV for all simulations, 
+    2. the CSVs for general drone data of each drone into a single CSV for all drones, and 
+    3. the CSVs for drone collision data of each drone into a single CSV for all drones, in addition to placing the labels in each final CSV file). 
 
 Details and steps for collecting results are as follows:
 
@@ -119,11 +122,11 @@ Details and steps for collecting results are as follows:
 
 4. Some files are still saved separately (but much fewer files than before):
 
-	4.1. Per drone: drones in deadlock at the end of the simulation (rare case)
-	4.2. Per simulation (because they have variable sizes according to the simulation time but can be merged into a single CSV in the future):
-		4.2.1. Accumulated number of collisions per time interval
-		4.2.2. Number of collisions per time interval
-		4.2.3. Number of successful trips per time interval
+    1. Per drone: drones in deadlock at the end of the simulation (rare case) 
+    2. Per simulation (because they have variable sizes according to the simulation time but can be merged into a single CSV in the future): 
+        1. Accumulated number of collisions per time interval 
+        2. Number of collisions per time interval 
+        3. Number of successful trips per time interval 
 _____________________________________________________________________________________________________
 7a. Results Dashboard
 
