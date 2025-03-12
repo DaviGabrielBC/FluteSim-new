@@ -42,33 +42,36 @@ ________________________________________________________________________________
 ______________________________________________________________________________________________________
 4. Lógica da aplicação
 
-Para acompanhar o código você deve abrir o projeto PSUT_Drones_Simuation-Test-cases-genration.sln na pasta raiz e o projeto na Unity através do UnityHub, abrindo o projeto pela pasta raiz.
+Para acompanhar o código você deve abrir o projeto FluteSim.sln na pasta raiz e o projeto na Unity através do UnityHub, abrindo o projeto pela pasta raiz.
 
-A simulação começa com a cena Assets/test.unity. Essa cena contém um objeto chamado GameObject. Quando uma cena é carregada, as funções Start() de todos os scripts anexados a todos os objetos são chamadas. No objeto GameObject, há o script Test Senaro Gentrater 1, responsável basicamente pelos parâmetros da simulação e gerenciamento da simulação (arquivo Assets/code/testSenaroGentrater1.cs). 
+A simulação começa com a cena Assets/startSimulation.unity. Essa cena contém um objeto chamado startSimulationRoot. Quando uma cena é carregada, as funções Start() de todos os scripts anexados a todos os objetos são chamadas. No objeto startSimulationRoot, há o script Simulation Parameters, responsável basicamente pelos parâmetros da simulação e gerenciamento da simulação (arquivo Assets\code\configSimulationScripts\SimulationParameters.cs). 
 
-A função mais importante deste arquivo (testSenaroGentrater1.cs) é a Start() (linha 178). Ela gerencia as simulações, sendo responsável por 
+A função mais importante deste arquivo (SimulationParameters.cs) é a Start(). Ela gerencia as simulações, sendo responsável por 
 	1) terminar a execução total (após todas as simulações), 
 	2) definir alguns PlayerPrefs (parâmetros que serão usados na próxima simulação, linhas 212-262), 
 	3) definir caminhos e criar pastas para os resultados cada simulação (makeCase()), 
 	4) carregar a cena da próxima simulação (emptySpace) e 
 	5) iniciá-la (mesma linha).
 
-Essa cena (emptySpace) contém três objetos (simultionRoot, Directional Light e Camera). Em simultionRoot, há os scripts Load Env e Comminaction, responsáveis, respectivamente, pela simulação atual e pela comunicação (arquivos Assets/code/loadEnv.cs e Assets/comminaction.cs).
+Essa cena (emptySpace) contém três objetos (simulationRoot, Directional Light e Camera). Em simulationRoot, há os scripts Simulation Manager e Communication, responsáveis, respectivamente, pela simulação atual e pela comunicação (arquivos Assets\code\configSimulationScripts\SimulationManager.cs e Assets\code\communicationScripts\Communication.cs).
 
-loadEnv em Start() define a escala de tempo da simulação (atualmente acelerada em 3x em relação ao tempo de relógio), cria subpastas, arquivos CSV de resultados gerais da simulação (como tempo decorrido, número de colisões, número drones na simulação por passo de tempo e número máximo de drones na simulação), recebe os PlayerPrefs de testSenaroGentrater1, define localizações dos dronepads de início e cria e seta um timer para criação dos drones.
+SimulationManager em Start() define a escala de tempo da simulação (atualmente acelerada em 3x em relação ao tempo de relógio), cria subpastas, arquivos CSV de resultados gerais da simulação (como tempo decorrido, número de colisões, número drones na simulação por passo de tempo e número máximo de drones na simulação), recebe os PlayerPrefs de SimulationParameters, define localizações dos dronepads de início e cria e seta um timer para criação dos drones.
 
-Outra função importante em loadEnv é a FixedUpdate(), chamada a cada passo de tempo da simulação. Ela gera novos drones (cria os drones com um plano de voo inicial), coleta alguns resultados por passo de simulação, como número de colisões por intervalo (numberOfCollisionsPerInterval) e verifica se todos os drones na simulação terminaram. Se sim ou se o tempo é igual ou maior que maximumStableTime, ela salva diversos resultados gerais da simulação no arquivo CSV generalSimulationData.csv e carrega a cena inicial (test).
+Outra função importante em SimulationManager é a FixedUpdate(), chamada a cada passo de tempo da simulação. Ela gera novos drones (cria os drones com um plano de voo inicial), coleta alguns resultados por passo de simulação, como número de colisões por intervalo (numberOfCollisionsPerInterval) e verifica se todos os drones na simulação terminaram. Se sim ou se o tempo é igual ou maior que maximumStableTime, ela salva diversos resultados gerais da simulação no arquivo CSV generalSimulationData.csv e carrega a cena inicial.
 
-A cena test chama testSenaroGentrater1.Start(), que atualiza os PlayerPrefs necessários e vai para a próxima simulação, chamando emptySpace novamente. Este laço ocorre a cada simulação (30 execuções, diferentes taxas de chegadas, etc) até terminar.
+A cena startSimulation chama SimulationParameters.Start(), que atualiza os PlayerPrefs necessários e vai para a próxima simulação, chamando emptySpace novamente. Este laço ocorre a cada simulação (30 execuções, diferentes taxas de chegadas, etc) até terminar.
 
-Os drones gerais são do tipo droneWithPid (Assets/droneWithPid.cs). Nela, estão todas as abordagens de desvio, resultados coletados por drone e (quase) toda a lógica para funcionamento do drone.
+Os drones gerais são do tipo droneWithPid (Assets\code\droneScripts\droneWithPid.cs). Nela, estão todas as abordagens de desvio, resultados coletados por drone e (quase) toda a lógica para funcionamento do drone.
+
+![FluteSimDiagram](Images/fluteSimDiagram.png)
+
 ______________________________________________________________________________________________________
 5. Onde alterar os parâmetros das simulações
 
-Os parâmetros da simulação estão basicamente em testSenaroGentrater1 (Assets/code/testSenaroGentrater1.cs).
+Os parâmetros da simulação estão basicamente em SimulationParameters.c (Assets\code\configSimulationScripts\SimulationParameters.cs).
 
-Variáveis importantes nesse arquivo (linhas 32 a 44):
-- averageArrivalRate: contém as taxas de chegadas de drone na simulação. Essa taxa segue uma distribuição Poisson (exemplo: 2/60f gera uma taxa de 2 drones/min). A definição de quando o próximo drone é gerado ocorre de acordo com um número aleatório gerado e essa taxa em Assets/code/loadenv.cs (linha 312).
+Variáveis importantes nesse arquivo:
+- averageArrivalRate: contém as taxas de chegadas de drone na simulação. Essa taxa segue uma distribuição Poisson (exemplo: 2/60f gera uma taxa de 2 drones/min). A definição de quando o próximo drone é gerado ocorre de acordo com um número aleatório gerado e essa taxa em SimulationManager.cs.
 - droneNumbers: número máximo de drones em cada simulação. O tamanho desse vetor deve ser igual ao tamanho do vetor de averageArrivalRate (essa variável faz mais sentido para simulações com taxa constante, em que você dá tempo suficiente e espera todos os drones terminarem; para taxa Poisson (a atual), use um número garantidamente grande para o tempo de simulação e taxa, como 2000).
 - rangexz: define área de entrega (atualmente de -450 a 450 nos eixos x e z (eixo y é o eixo vertical))
 - rangey: define número de altitudes de voo diferenes para voo em cruzeiro (atualmente usamos 1 para obter um cenário mais denso e maior probabilidade de colisões)
@@ -86,7 +89,7 @@ ________________________________________________________________________________
 6. Como executar simulações
 
 	6.1. Abrir o UnityHub, adicionar o projeto (selecionando a pasta raiz) e abri-lo. 
-	6.2. Na Unity, na aba Project (costuma estar na parte inferior esquerda), ir em Assets, abrir a cena "test" e dar play! 
+	6.2. Na Unity, na aba Project (costuma estar na parte inferior esquerda), ir em Assets, abrir a cena "startSimulation" e dar play! 
 	6.3. A simulação termina automaticamente. 
 
 Não é necessário abrir o Visual Studio e clicar em "anexar ao Unity" para executar; esse procedimento só é necessário para depurar o código. 
@@ -158,7 +161,7 @@ Para depurar a simulação, basta clicar em Anexar ao Unity no Visual Studio com
 ______________________________________________________________________________________________________
 9. Modo de teste
 
-É possível executar testes com dois drones apenas, para testar novas abordagens. Para isso, é necessário modificar dois arquivos, loadEnv.cs e testSenaroGentrater1.cs. Em loadEnv, descomente as linhas:
+É possível executar testes com dois drones apenas, para testar novas abordagens. Para isso, é necessário modificar dois arquivos, SimulationManager.cs e SimulationParameters.cs. Em SimulationManager, descomente as linhas:
 
 - 156 (int testI = 0;)
 - 162-179 
@@ -166,7 +169,7 @@ ________________________________________________________________________________
 - 257-280 e 
 - troque a atribuição da linha 312 por 0.01f (este valor está comentado no final da linha). 
 
-Em testSenaroGentrater1.cs, altere droneNumbers de 2000 para 2.
+Em SimulationParameters.cs, altere droneNumbers de 2000 para 2.
 
 Recomendo alterar Time.timeScale para 1 (linha 345 em Start() em loadEnv) em testes, para facilitar a visualização. timeScale pode acelerar (> 1) ou retardar a simulação (< 1), caso o computador tenha recursos suficientes (processamento).
 

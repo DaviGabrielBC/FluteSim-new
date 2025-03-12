@@ -2,7 +2,7 @@
 <Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <!-- Generated file, do not modify, your changes will be overwritten (use AssetPostprocessor.OnGeneratedCSProject) -->
   <PropertyGroup>
-    <LangVersion>7.3</LangVersion>
+    <LangVersion>9.0</LangVersion>
   </PropertyGroup>
   <PropertyGroup>
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
@@ -55,42 +55,41 @@
     <UnityVersion>2022.3.22f1</UnityVersion>
   </PropertyGroup>
   <ItemGroup>
+    <Analyzer Include="C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\IDE\Extensions\Microsoft\Visual Studio Tools for Unity\Analyzers\Microsoft.Unity.Analyzers.dll" />
+    <Analyzer Include="C:\Program Files\Unity\Hub\Editor\2022.3.22f1\Editor\Data\Tools\Unity.SourceGenerators\Unity.SourceGenerators.dll" />
+    <Analyzer Include="C:\Program Files\Unity\Hub\Editor\2022.3.22f1\Editor\Data\Tools\Unity.SourceGenerators\Unity.Properties.SourceGenerator.dll" />
+  </ItemGroup>
+  <ItemGroup>
     <Compile Include="Assets\RandomFromDistributions\Examples\DistributionsExamples\DistributionTestScript.cs" />
-    <Compile Include="Assets\code\droneEventLogEntry.cs" />
-    <Compile Include="Assets\code\comminactionLogEntry.cs" />
-    <Compile Include="Assets\scripts\Model.cs" />
-    <Compile Include="Assets\code\genrateEnv.cs" />
-    <Compile Include="Assets\code\PID.cs" />
+    <Compile Include="Assets\code\droneScripts\droneWithPid.cs" />
     <Compile Include="Assets\RandomFromDistributions\Scripts\RandomFromDistribution.cs" />
-    <Compile Include="Assets\comminaction.cs" />
-    <Compile Include="Assets\ExtendedFlycam.cs" />
+    <Compile Include="Assets\code\utilScripts\objectState.cs" />
     <Compile Include="Assets\RandomFromDistributions\Examples\DistributionsExamples\ExponentialTestScript.cs" />
     <Compile Include="Assets\RandomFromDistributions\Examples\GenerateObjects Example\GenerateObjectsEditor.cs" />
-    <Compile Include="Assets\code\MiniMapController.cs" />
-    <Compile Include="Assets\scripts\Timer.cs" />
+    <Compile Include="Assets\code\utilScripts\Timer.cs" />
+    <Compile Include="Assets\code\utilScripts\uavObjectState.cs" />
+    <Compile Include="Assets\code\utilScripts\DataLogger.cs" />
     <Compile Include="Assets\RandomFromDistributions\Examples\DistributionsExamples\LinearTestScript.cs" />
-    <Compile Include="Assets\code\uavObjectState.cs" />
-    <Compile Include="Assets\scripts\FederatedLearning.cs" />
+    <Compile Include="Assets\code\communicationScripts\CommunicationLogger.cs" />
+    <Compile Include="Assets\code\legacyCode\simpleDrone.cs" />
+    <Compile Include="Assets\code\communicationScripts\Communication.cs" />
+    <Compile Include="Assets\code\utilScripts\droneEventLogEntry.cs" />
     <Compile Include="Assets\RandomFromDistributions\Examples\DistributionsExamples\CustomPDFTestScript.cs" />
     <Compile Include="Assets\RandomFromDistributions\Examples\Monster Spawner Example\Monster.cs" />
-    <Compile Include="Assets\code\simpleDrone.cs" />
-    <Compile Include="Assets\droneWithPid.cs" />
-    <Compile Include="Assets\code\testSenaroGentrater1.cs" />
-    <Compile Include="Assets\code\stationControler.cs" />
-    <Compile Include="Assets\code\realDroneCont.cs" />
-    <Compile Include="Assets\code\droneEventsLogger.cs" />
-    <Compile Include="Assets\code\loadEnv.cs" />
-    <Compile Include="Assets\code\comminactionLogger.cs" />
-    <Compile Include="Assets\code\objectState.cs" />
+    <Compile Include="Assets\code\stationScripts\stationControler.cs" />
+    <Compile Include="Assets\code\communicationScripts\CommunicationLogEntry.cs" />
+    <Compile Include="Assets\code\legacyCode\realDroneCont.cs" />
+    <Compile Include="Assets\code\utilScripts\ExtendedFlycam.cs" />
+    <Compile Include="Assets\code\configSimulationScripts\SimulationParameters.cs" />
+    <Compile Include="Assets\code\droneScripts\UAV.cs" />
+    <Compile Include="Assets\code\utilScripts\visibleObjectState.cs" />
+    <Compile Include="Assets\code\utilScripts\PID.cs" />
+    <Compile Include="Assets\code\utilScripts\droneEventsLogger.cs" />
     <Compile Include="Assets\RandomFromDistributions\Examples\DistributionsExamples\CurveTestScript.cs" />
+    <Compile Include="Assets\code\configSimulationScripts\SimulationManager.cs" />
     <Compile Include="Assets\RandomFromDistributions\Examples\Monster Spawner Example\MonsterSpawner.cs" />
-    <Compile Include="Assets\code\uavLog.cs" />
-    <Compile Include="Assets\code\UAV.cs" />
-    <Compile Include="Assets\code\testSenaroGentrater2.cs" />
     <Compile Include="Assets\RandomFromDistributions\Examples\GenerateObjects Example\GenerateObjects.cs" />
-    <Compile Include="Assets\code\trainer.cs" />
     <Compile Include="Assets\RandomFromDistributions\Examples\DistributionsExamples\NormalDistributionTestScript.cs" />
-    <Compile Include="Assets\code\visibleObjectState.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\RandomFromDistributions\Examples\DistributionsExamples\DistributionsExamples README.txt" />
