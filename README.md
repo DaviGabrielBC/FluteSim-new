@@ -3,7 +3,7 @@ Sumário
 1. Indicação de ferramentas básicas
 2. Instruções para instalação
 3. Versões e artigos sobre os simuladores
-4. Lógica da aplicação
+4. Lógica do simulador
 5. Como alterar parâmetros das simulações
 6. Como executar simulações
     1. Execuções simultâneas
@@ -40,7 +40,7 @@ ________________________________________________________________________________
         5. SBRC 2024 - Pousos e Decolagens (português): https://sol.sbc.org.br/index.php/sbrc/article/view/29808
         6. SBRC 2024 - Atraso de Comunicação (português): https://sol.sbc.org.br/index.php/sbrc/article/view/29813
 ______________________________________________________________________________________________________
-4. Lógica da aplicação
+4. Lógica do simulador
 
 Para acompanhar o código você deve abrir o projeto FluteSim.sln na pasta raiz e o projeto na Unity através do UnityHub, abrindo o projeto pela pasta raiz.
 
@@ -48,7 +48,7 @@ A simulação começa com a cena Assets/startSimulation.unity. Essa cena contém
 
 A função mais importante deste arquivo (SimulationParameters.cs) é a Start(). Ela gerencia as simulações, sendo responsável por 
 	1) terminar a execução total (após todas as simulações), 
-	2) definir alguns PlayerPrefs (parâmetros que serão usados na próxima simulação, linhas 212-262), 
+	2) definir alguns PlayerPrefs (parâmetros que serão usados na próxima simulação, 
 	3) definir caminhos e criar pastas para os resultados cada simulação (makeCase()), 
 	4) carregar a cena da próxima simulação (emptySpace) e 
 	5) iniciá-la (mesma linha).
@@ -57,7 +57,7 @@ Essa cena (emptySpace) contém três objetos (simulationRoot, Directional Light 
 
 SimulationManager em Start() define a escala de tempo da simulação (atualmente acelerada em 3x em relação ao tempo de relógio), cria subpastas, arquivos CSV de resultados gerais da simulação (como tempo decorrido, número de colisões, número drones na simulação por passo de tempo e número máximo de drones na simulação), recebe os PlayerPrefs de SimulationParameters, define localizações dos dronepads de início e cria e seta um timer para criação dos drones.
 
-Outra função importante em SimulationManager é a FixedUpdate(), chamada a cada passo de tempo da simulação. Ela gera novos drones (cria os drones com um plano de voo inicial), coleta alguns resultados por passo de simulação, como número de colisões por intervalo (numberOfCollisionsPerInterval) e verifica se todos os drones na simulação terminaram. Se sim ou se o tempo é igual ou maior que maximumStableTime, ela salva diversos resultados gerais da simulação no arquivo CSV generalSimulationData.csv e carrega a cena inicial.
+Outra função importante em SimulationManager é a FixedUpdate(), chamada a cada passo de tempo da simulação. Ela gera novos drones (cria os drones com um plano de voo inicial), coleta alguns resultados por passo de simulação, como número de colisões por intervalo (numberOfCollisionsPerInterval) e verifica se todos os drones na simulação terminaram. Se sim ou se o tempo é igual ou maior que maximumStableTime, ela salva diversos resultados gerais da simulação no arquivo CSV generalSimulationData.csv e carrega a cena inicial (StartSimulation).
 
 A cena startSimulation chama SimulationParameters.Start(), que atualiza os PlayerPrefs necessários e vai para a próxima simulação, chamando emptySpace novamente. Este laço ocorre a cada simulação (30 execuções, diferentes taxas de chegadas, etc) até terminar.
 

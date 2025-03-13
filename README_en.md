@@ -3,7 +3,7 @@ Summary (Documentation in Portuguese in the file README_pt)
 1. Basic tools
 2. Installation instructions
 3. Simulator versions and papers
-4. Application logic
+4. Simulator logic
 5. How to change simulation parameters
 6. How to run simulations
 	6a. Simultaneous executions
@@ -41,7 +41,7 @@ ________________________________________________________________________________
         5. SBRC 2024 - Takeoffs and Landings (Portuguese): https://sol.sbc.org.br/index.php/sbrc/article/view/29808 
         6. SBRC 2024 - Communication Delay (Portuguese): https://sol.sbc.org.br/index.php/sbrc/article/view/29813 
 ______________________________________________________________________________________________________
-4. Application logic
+4. Simulator logic
 
 To follow the code, you must open the FluteSim.sln project in the root folder and the project in Unity through UnityHub, opening the project from the root folder.
 
@@ -50,7 +50,7 @@ The simulation starts with the Assets/startSimulation.unity scene. This scene co
 The most important function in this file (SimulationParameters.cs) is Start(). It manages the simulations, being responsible for
 
     1. finishing the entire execution (after all simulations), 
-    2. defining some PlayerPrefs (parameters that will be used in the next simulation, lines 212-262), 
+    2. defining some PlayerPrefs (parameters that will be used in the next simulation, 
     3. defining paths and creating folders for the results of each simulation (makeCase()), 
     4. loading the scene for the next simulation (emptySpace), and 
     5. starting it (in the same line). 
