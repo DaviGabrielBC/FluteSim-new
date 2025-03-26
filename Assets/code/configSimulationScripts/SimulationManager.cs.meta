@@ -1,10 +1,11 @@
 fileFormatVersion: 2
 guid: 8150f3993c2f36349886eb6d0535fea1
-timeCreated: 1494224700
-licenseType: Free
 MonoImporter:
+  externalObjects: {}
   serializedVersion: 2
-  defaultReferences: []
+  defaultReferences:
+  - prefabBaseStation: {fileID: 1531163304157910, guid: f4ed53fcecf481240813320a2b56b052,
+      type: 3}
   executionOrder: 0
   icon: {instanceID: 0}
   userData: 

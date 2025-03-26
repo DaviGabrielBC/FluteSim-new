@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -30,6 +30,8 @@ public class UAV : MonoBehaviour
 
     public bool finishedCmds = false;
 
+    protected Communication air;
+
     public bool getCmdListStrength(uint cmdIndex)
     {
         return cmdListStrength[cmdIndex];
@@ -45,6 +47,8 @@ public class UAV : MonoBehaviour
             // Update the number of successful drones in SimulationManager to be written into numberOfSuccessfulDrones.txt
             GameObject simulationRoot = GameObject.FindWithTag("SimulationRoot");
             simulationRoot.gameObject.GetComponent<SimulationManager>().increaseNumberOfSuccessfulDrones();
+
+            //Debug.Log("Finished Trip -- successful Drone");
 
             return lastFetchedCmd;
             //     Debug.Log("no new commd");
@@ -70,6 +74,8 @@ public class UAV : MonoBehaviour
 
         outputCollisionDataStream = File.Open(SimulationManager.folderName + "/" + this.name + "_collisionData.txt", FileMode.CreateNew);
         outputCollisionDataStreamWriter = new StreamWriter(outputCollisionDataStream);
+
+        air = FindObjectOfType<Communication>();
     }
 
     // Update is called once per frame
@@ -142,6 +148,17 @@ public class UAV : MonoBehaviour
             entry.otherCmd = otherUAV.lastFetchedCmd;
         eventLogger.logs.Add(entry);
     }
+
+    public virtual void sendMessageToStation(object msg, stationControler station)
+    {
+        air.routeMsgUavToStation(this, station, msg);
+    }
+
+    public virtual void readMessageFromStation(object msg, stationControler station)
+    {
+        Debug.Log("drone received: " + msg.ToString());
+    }
+
     public void OnDestroy()
     {
         //  outputStream.Flush();

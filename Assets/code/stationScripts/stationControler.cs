@@ -18,3 +18,10 @@ public class stationControler : MonoBehaviour {
        // MiniMapController.RemoveMapObject(this.gameObject);
     }
 }
+
+public interface IStationController
+{
+    void readMessageFromUav(object msg, UAV uav);
+
+    void queueDroneToTakeOff(int numberOfSpawnedDrones, Dictionary<string, string> uavData, string[] cmdList);
+}

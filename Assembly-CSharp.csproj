@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <!-- Generated file, do not modify, your changes will be overwritten (use AssetPostprocessor.OnGeneratedCSProject) -->
   <PropertyGroup>
@@ -61,9 +61,12 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Assets\RandomFromDistributions\Examples\DistributionsExamples\DistributionTestScript.cs" />
+    <Compile Include="Assets\code\stationScripts\drems\Static Dronepad Allocation\Stat_C0_2pads_Unmanaged.cs" />
     <Compile Include="Assets\code\droneScripts\droneWithPid.cs" />
     <Compile Include="Assets\RandomFromDistributions\Scripts\RandomFromDistribution.cs" />
+    <Compile Include="Assets\code\stationScripts\drems\Dynamic Dronepad Allocation\Dyn_C2_2pads_LandingFirst.cs" />
     <Compile Include="Assets\code\utilScripts\objectState.cs" />
+    <Compile Include="Assets\code\stationScripts\drems\Dynamic Dronepad Allocation\Dyn_C1_2pads_LandingFirst.cs" />
     <Compile Include="Assets\RandomFromDistributions\Examples\DistributionsExamples\ExponentialTestScript.cs" />
     <Compile Include="Assets\RandomFromDistributions\Examples\GenerateObjects Example\GenerateObjectsEditor.cs" />
     <Compile Include="Assets\code\utilScripts\Timer.cs" />
@@ -72,23 +75,31 @@
     <Compile Include="Assets\RandomFromDistributions\Examples\DistributionsExamples\LinearTestScript.cs" />
     <Compile Include="Assets\code\communicationScripts\CommunicationLogger.cs" />
     <Compile Include="Assets\code\legacyCode\simpleDrone.cs" />
+    <Compile Include="Assets\code\stationScripts\drems\Dynamic Dronepad Allocation\Dyn_C1_2pads_Hybrid.cs" />
     <Compile Include="Assets\code\communicationScripts\Communication.cs" />
     <Compile Include="Assets\code\utilScripts\droneEventLogEntry.cs" />
+    <Compile Include="Assets\code\stationScripts\drems\Static Dronepad Allocation\Stat_C2_2pads.cs" />
     <Compile Include="Assets\RandomFromDistributions\Examples\DistributionsExamples\CustomPDFTestScript.cs" />
     <Compile Include="Assets\RandomFromDistributions\Examples\Monster Spawner Example\Monster.cs" />
     <Compile Include="Assets\code\stationScripts\stationControler.cs" />
     <Compile Include="Assets\code\communicationScripts\CommunicationLogEntry.cs" />
     <Compile Include="Assets\code\legacyCode\realDroneCont.cs" />
     <Compile Include="Assets\code\utilScripts\ExtendedFlycam.cs" />
+    <Compile Include="Assets\code\stationScripts\drems\Dynamic Dronepad Allocation\Dyn_C1_1pad_FCFS.cs" />
     <Compile Include="Assets\code\configSimulationScripts\SimulationParameters.cs" />
     <Compile Include="Assets\code\droneScripts\UAV.cs" />
     <Compile Include="Assets\code\utilScripts\visibleObjectState.cs" />
+    <Compile Include="Assets\code\stationScripts\drems\Dynamic Dronepad Allocation\Dyn_C2_1pad_LandingFirst.cs" />
     <Compile Include="Assets\code\utilScripts\PID.cs" />
+    <Compile Include="Assets\code\stationScripts\drems\Static Dronepad Allocation\Stat_C1_2pads.cs" />
     <Compile Include="Assets\code\utilScripts\droneEventsLogger.cs" />
     <Compile Include="Assets\RandomFromDistributions\Examples\DistributionsExamples\CurveTestScript.cs" />
     <Compile Include="Assets\code\configSimulationScripts\SimulationManager.cs" />
     <Compile Include="Assets\RandomFromDistributions\Examples\Monster Spawner Example\MonsterSpawner.cs" />
+    <Compile Include="Assets\code\stationScripts\drems\Dynamic Dronepad Allocation\Dyn_C1_1pad_LandingFirst.cs" />
+    <Compile Include="Assets\code\stationScripts\drems\Dynamic Dronepad Allocation\Dyn_C2_2pads_Hybrid.cs" />
     <Compile Include="Assets\RandomFromDistributions\Examples\GenerateObjects Example\GenerateObjects.cs" />
+    <Compile Include="Assets\code\stationScripts\drems\Dynamic Dronepad Allocation\Dyn_C0_1pad_Unmanaged.cs" />
     <Compile Include="Assets\RandomFromDistributions\Examples\DistributionsExamples\NormalDistributionTestScript.cs" />
   </ItemGroup>
   <ItemGroup>

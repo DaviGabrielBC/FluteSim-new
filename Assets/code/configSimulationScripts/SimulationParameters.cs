@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using System.IO;
@@ -36,9 +36,18 @@ namespace teste
         int rangexz = 450, rangey = 1;
         int numberOfExecutions = 30;
         int minimumFlightHeight = 30;
+
         /* Collision avoidance approach: 0 - DoNothing, 1 - Random detour, 2 - Rightward detour, 3 - Seo et al. / SeoKimKimTsourdos, 
          * 4 - SingleDrone, 5 - MultiDrone, 6 - GeoDrone / SpeedDrone, 7 - Vector Sharing Resolution (VSR) - ParkOhTahk (POT) */
         int collisionAvoidanceApproach = 4;
+
+        /* Number Of Stations Scenario : 0 - Default Scenario, with 100 dronepads distributed along the delivery area
+                                         1 - With 1 DREMS controlled base station, in (0, 1, -700) 
+                                         2 - With 2 DREMS controlled base station, in (0, 1, -700), (0, 1, 700) 
+                                         3 - With 3 DREMS controlled base station, in (0, 1, -700), (0, 1, 700), (700, 1, 0)
+                                         4 - With 4 DREMS controlled base station, in (0, 1, -700), (0, 1, 700), (700, 1, 0), (-700, 1, 0) */
+        int numberOfStationsScenario = 1;
+
         float droneMaxInitialSpeed = 20;
         int simulationTimeInMinutes = 50;
         int maximumStableTime = 2800;
@@ -250,6 +259,7 @@ namespace teste
                 PlayerPrefs.SetInt("maximumStableTime", maximumStableTime);
                 PlayerPrefs.SetInt("minimumStableTime", minimumStableTime);
                 PlayerPrefs.SetInt("executionNumber", numberOfDronesIndex % numberOfExecutions);
+                PlayerPrefs.SetInt("numberOfStationsScenario", numberOfStationsScenario);
 
                 string successfulDroneNumberDirectory = "SimulationResults/" + droneNumbers[numberOfDronesIndex] + "-" +
                 numberOfDronesIndex / (numberOfExecutions * numberOfCases);

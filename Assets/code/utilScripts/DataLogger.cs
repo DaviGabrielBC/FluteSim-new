@@ -23,15 +23,16 @@ public class DataLogger : MonoBehaviour
         // Example: FilePath = SimulationResults/2000-0/accumulatedNumberOfCollisionsPerInterval-0.txt
         string FilePath = PlayerPrefs.GetString("successfulDroneNumberDirectory") + "/" + fileName + "-" + PlayerPrefs.GetInt("executionNumber");
 
-        if (droneName != "") FilePath += "-" + droneName;
-       
+        if (!string.IsNullOrEmpty(droneName))
+            FilePath += "-" + droneName;
+
         FilePath += "." + extension;
 
-        Stream stream = File.Open(FilePath, FileMode.Append);
-        StreamWriter streamWriter = new StreamWriter(stream);
-
-        streamWriter.WriteLine(data);
-        streamWriter.Flush();
-        streamWriter.Close();
+        // "Using" statement ensures proper disposal of resources
+        using (Stream stream = File.Open(FilePath, FileMode.Append, FileAccess.Write, FileShare.Read))
+        using (StreamWriter streamWriter = new StreamWriter(stream))
+        {
+            streamWriter.WriteLine(data);
+        }
     }
 }

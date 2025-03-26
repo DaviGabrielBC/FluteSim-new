@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 using System.Xml.Serialization;
 using System;
@@ -55,6 +55,11 @@ public class droneWithPid : UAV
     List<string> dronesAlreadyTriggered = new List<string>();
     List<string> dronesAlreadyExited = new List<string>();
 
+    public bool landingIntention = false; //Set to true when Station detects that drone finished delivery and heading to station
+    public bool holdPosition = false;
+    public bool detourOn = true; //Set to true when the drone needs to deviate autonomously
+    public IStationController stationControlerAssociated;
+
     float startTime;
 
     int minimumFlightHeight;
@@ -81,7 +86,7 @@ public class droneWithPid : UAV
     List<int> numberOfDeviationsPerEvent = new List<int>();
     bool collided = false;
     int currentCmdIndexWhenDeviationStarted;
-    int collisionTripStep = 0;
+    public int collisionTripStep = 0;
     int deviationStateAtCollision = -1;
 
     List<Collider> totalDetectedDrones = new List<Collider>();
@@ -208,6 +213,9 @@ public class droneWithPid : UAV
         //cmdList[0] = "setSpeed 10";
 
         startTime = Time.timeSinceLevelLoad;
+
+        landingIntention = false;
+        holdPosition = false;
 
         GetPlayerPrefs();
 
@@ -349,7 +357,7 @@ public class droneWithPid : UAV
     float outwardJourneyTime;
     bool outwardJourney = true;
     float deliveryLandingTime;
-    bool deliveryLanding = true;
+    public bool deliveryLanding = true;
     float deliveryTakeoffTime;
     bool deliveryTakeoff = true;
     float returnTripTime;
@@ -483,6 +491,7 @@ public class droneWithPid : UAV
         }
         if (finishedCmds == true)
         {
+            if (stationControlerAssociated != null) stationControlerAssociated.readMessageFromUav("landed", this);
             // save number of successful trips per interval to plot time series
             GameObject simulationRoot = GameObject.FindWithTag("SimulationRoot");
             simulationRoot.gameObject.GetComponent<SimulationManager>().increaseNumberOfSuccessfulTripsPerInterval();
@@ -522,7 +531,7 @@ public class droneWithPid : UAV
                     driveY = posY.Update(target.y, transform.position.y, Time.deltaTime);
                     driveZ = posZ.Update(target.z, transform.position.z, Time.deltaTime);
                 }
-                if (powerON == true)
+                if (powerON == true && !holdPosition)
                     rb.AddForce(new Vector3(driveX, driveY, driveZ));
 
                 //Debug.Log(rb.velocity);
@@ -567,7 +576,7 @@ public class droneWithPid : UAV
         {
             if (updateMsgTimer >= updateMsgPeriod)
             {
-                sendPeriodicMsgs();
+                //sendPeriodicMsgs();
                 updateMsgTimer = 0;
             }
             updateMsgTimer += Time.deltaTime;
@@ -1041,10 +1050,18 @@ public class droneWithPid : UAV
 
         return willThereBeACollision;
     }
+
+
+    public void setHoldPosition(bool holdPosition)
+    {
+        this.holdPosition = holdPosition;
+    }
+
+
     /// <summary>
     /// Update cmdList to include a new waypoint to avoid collision or replace current waypoint. Update travelled distance.
     /// </summary>
-    void UpdateCmdListAndTravelledDistanceAndNumberOfDeviations()
+    public void UpdateCmdListAndTravelledDistanceAndNumberOfDeviations()
     {
         if (collisionAvoidanceCmdIndex != currentCmdIndex /*&& getCmdListStrength(currentCmdIndex) == true*/)
         {
@@ -1260,13 +1277,13 @@ public class droneWithPid : UAV
                     startObstacleData.deadlock = false;
                     obstaclesData.Add(startObstacleData);
 
-                    if (collisionAvoidanceApproach == 1)
+                    if (collisionAvoidanceApproach == 1 && detourOn)
                     {
                         /* avoid collision: goes to a random point so that the drone exits the collisionSphere of the other drone
                          * Do not change height */
                         RandomDeviation();
                     }
-                    else if (collisionAvoidanceApproach == 2)
+                    else if (collisionAvoidanceApproach == 2 && detourOn)
                     {
                         // avoid collision: deviation to right (keep height)
                         DeviationToRight(20);
@@ -1983,12 +2000,12 @@ public class droneWithPid : UAV
     {
         if (other.GetType() != testSphereCollider.GetType())
         {
-            if (other.name != "ground" /*&& other.name != "Plane"*/)
+            if (other.name != "ground" && other.name != "Station" /*&& other.name != "Plane"*/)
                 Debug.DrawLine(this.transform.position, other.transform.position, Color.black);
 
             droneWithPid otherDrone = other.GetComponent<droneWithPid>();
 
-            if (otherDrone != null && collisionAvoidanceApproach >= 3)
+            if (otherDrone != null && collisionAvoidanceApproach >= 3 && detourOn)
             {
                 /* "Drone-independent" actions (executed only for each "other" drone, opposed to the deviation, which considers all drones
                  * within drone detection radius (sphere collider radius). */

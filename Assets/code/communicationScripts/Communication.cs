@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using System.Xml.Serialization;
@@ -25,13 +25,13 @@ public class Communication : MonoBehaviour {
 
         if (rcever!=null)
         {
-            float distnace = (sendr.transform.position - rcever.transform.position).magnitude;
+            /*float distnace = (sendr.transform.position - rcever.transform.position).magnitude;
             entry.to = rcever.name;
-            entry.recivedby.Add(new reviverData(rcever.name, distnace));
+            entry.recivedby.Add(new reviverData(rcever.name, distnace));*/
             rcever.readMessage(msg, sendr);
           
        }else{
-            var allUav = GameObject.FindObjectsOfType<UAV>();
+            /*var allUav = GameObject.FindObjectsOfType<UAV>();
             entry.to = "ALL";
             foreach (var x in allUav)
             {
@@ -41,11 +41,28 @@ public class Communication : MonoBehaviour {
                     entry.recivedby.Add(new reviverData(x.name,distnace));
                 else
                     entry.faildToReciveBy.Add(new reviverData(x.name,distnace));
-            }
+            }*/
         
        }
-        loger.logs.Add(entry);
+        //loger.logs.Add(entry);
     }
+
+    public void routeMsgUavToStation(UAV uav, stationControler station, object msg)
+    {
+        if (station != null)
+        {
+            //station.readMessageFromUav(msg, uav);
+        }
+    }
+
+    public void routeMsgStationToUav(stationControler station, UAV uav, object msg)
+    {
+        if (uav != null)
+        {
+            uav.readMessageFromStation(msg, station);
+        }
+    }
+
     void OnDestroy()
     {
         Stream outStream = new FileStream(SimulationManager.folderName + "/comm.xml", FileMode.Create);

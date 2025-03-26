@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using System.Xml.Serialization;
@@ -57,7 +57,7 @@ public class SimulationManager : MonoBehaviour
     double[] probabilityOfDronesTransitToState = new double[38];
 
     //int targetFrameRate = 60;
-
+    GameObject startStation;
     Vector3 startLocation;
 
     int executionNumber = -1;
@@ -79,6 +79,32 @@ public class SimulationManager : MonoBehaviour
         }
     }
     #endregion
+
+    List<GameObject> stationsList = new List<GameObject>();
+    void setStationsLocations()
+    {
+        int numberOfStations = PlayerPrefs.GetInt("numberOfStationsScenario");
+
+        // Predefined positions for up to 4 stations
+        Vector3[] stationPositions = {
+        new Vector3(0, 1, -700),
+        new Vector3(0, 1, 700),
+        new Vector3(700, 1, 0),
+        new Vector3(-700, 1, 0)
+         };
+
+        // Ensure numberOfStations does not exceed available positions
+        numberOfStations = Mathf.Clamp(numberOfStations, 1, stationPositions.Length);
+
+        for (int i = 0; i < numberOfStations; i++)
+        {
+            GameObject station = Instantiate(Resources.Load<GameObject>("prefab/baseStation"), stationPositions[i], Quaternion.identity);
+            station.name = $"Station{i + 1}"; // Assign unique name
+            station.AddComponent<Stat_C2_2pads>();
+            stationsList.Add(station);
+        }
+   
+    }
 
     public void increaseNumberOfSuccessfulDrones()
     {
@@ -144,11 +170,14 @@ public class SimulationManager : MonoBehaviour
     }*/
     //int droneStartLocationIndex = 0;
     //int testI = 0;
-    void spawnDrone()
+    void spawnDroneDrems()
     {
         if (numberOfSpawnedDrones < numberOfDrones)
         {
-            startLocation = startLocations[UnityEngine.Random.Range(0, 100)];
+            // startLocation = startLocations[UnityEngine.Random.Range(0, 100)];
+            int numberOfStations = PlayerPrefs.GetInt("numberOfStationsScenario");
+            startStation = stationsList[UnityEngine.Random.Range(0, numberOfStations)];
+            //startLocation = new Vector3(0, 1, -700);
             /*if (testI == 0)
             {
                 startLocation = new Vector3(0, 1, 0);// startLocations[UnityEngine.Random.Range(0, 100)];
@@ -235,6 +264,175 @@ public class SimulationManager : MonoBehaviour
                 }*/
                 // take off
                 int takeOffHeight = minimumFlightHeight + UnityEngine.Random.Range(0, rangey) * 10;
+                cmdList[2] = "move x" + startStation.transform.position.x + " y" + (takeOffHeight) + " z" +
+                    startStation.transform.position.z;
+                //cmdList[2] = "move x" + startLocation.x + " y" + (takeOffHeight) + " z" +
+                //    startLocation.z;
+
+                cmdListStrength[2] = false;
+                //cmdList[3] = "move " + " y" + (10) + " r";
+                // go to one or more destinations
+                for (int k = 3; k < 3 + numberOfMoveCmds; k++)
+                {
+                    Vector3 endLocation = new Vector3(UnityEngine.Random.Range(-rangexz, rangexz),
+                        takeOffHeight, UnityEngine.Random.Range(-rangexz, rangexz)); // getRandomVector();
+                    /*if (testI == 0)
+                    {
+                        endLocation = new Vector3(200, takeOffHeight, 0);
+                        testI++;
+                    }
+                    else if (testI == 1)
+                    {
+                        endLocation = new Vector3(0, takeOffHeight, 0);
+                        testI++;
+                    }
+                    else if (testI == 3)
+                    {
+                        endLocation = new Vector3(100, takeOffHeight, 100);
+                        testI++;
+                    }
+                    else if (testI == 4)
+                    {
+                        endLocation = new Vector3(0, takeOffHeight, 100);
+                        testI++;
+                    }
+                    else
+                    {
+                        endLocation = new Vector3(100, takeOffHeight, -100);
+                    }*/
+                    cmdList[k] = "move  x" + endLocation.x.ToString() + "  y" + endLocation.y.ToString() + " z" +
+                        endLocation.z.ToString();
+                    cmdListStrength[k] = true;
+                }
+                // land, wait for some time to deliver parcel, and takeoff again
+                cmdList[3 + numberOfMoveCmds] = "move y" + 1;
+                cmdListStrength[3 + numberOfMoveCmds] = true;
+                cmdList[4 + numberOfMoveCmds] = "wait s10";
+                cmdListStrength[4 + numberOfMoveCmds] = true;
+                cmdList[5 + numberOfMoveCmds] = "move y" + (takeOffHeight);
+                cmdListStrength[5 + numberOfMoveCmds] = false;
+                // go back to start location, land, and power off
+                cmdList[6 + numberOfMoveCmds] = "move x" + startStation.transform.position.x + " y" + (takeOffHeight) +
+                    " z" + startStation.transform.position.z;
+                //cmdList[6 + numberOfMoveCmds] = "move x" + startLocation.x + " y" + (takeOffHeight) +
+                //    " z" + startLocation.z;
+                cmdListStrength[6 + numberOfMoveCmds] = true;
+                cmdList[7 + numberOfMoveCmds] = "move x" + startStation.transform.position.x + " y" + (1) + " z" + startStation.transform.position.z;
+                //cmdList[7 + numberOfMoveCmds] = "move x" + startLocation.x + " y" + (1) + " z" + startLocation.z;
+                cmdListStrength[7 + numberOfMoveCmds] = true;
+                cmdList[8 + numberOfMoveCmds] = "powerOFF";
+                cmdListStrength[8 + numberOfMoveCmds] = true;
+
+                IStationController startStationScript = startStation.GetComponent<IStationController>();
+                if (startStationScript != null)
+                {
+                    startStationScript.queueDroneToTakeOff(numberOfSpawnedDrones, uavData, cmdList);
+                }
+            }
+            numberOfSpawnedDrones++;
+            droneSpawnTimer.Duration = - (float)Math.Log(1 - UnityEngine.Random.Range(0f, 1f)) / averageArrivalRate; //10; // 0.01f;
+            if (numberOfSpawnedDrones < numberOfDrones)
+                droneSpawnTimer.Run();
+
+            if (Time.timeSinceLevelLoad > minimumStableTime)
+            {
+                numberOfLaunchedStableTimeDrones++;
+            }
+        }
+    }
+
+    void spawnDrone()
+    {
+        if (numberOfSpawnedDrones < numberOfDrones)
+        {
+            startLocation = startLocations[UnityEngine.Random.Range(0, 100)];
+            /*if (testI == 0)
+            {
+                startLocation = new Vector3(0, 1, 0);// startLocations[UnityEngine.Random.Range(0, 100)];
+            }
+            else if (testI == 1)
+            {
+                startLocation = new Vector3(200, 1, 0);
+            }
+            else if (testI == 3)
+            {
+                startLocation = new Vector3(0, 1, 0);
+            } else if (testI == 4)
+            {
+                startLocation = new Vector3(0, 1, 100);
+            } else
+            {
+                startLocation = new Vector3(100, 1, 100);
+            }*/
+            /*if (droneStartLocationIndex == startLocations.Count - 1)
+            {
+                droneStartLocationIndex = 0;
+            }
+            else
+            {
+                droneStartLocationIndex++;
+            }*/
+
+            bool canAdd = false;
+            int trys = 0;
+            int maxNumberOfTrys = 1000;
+
+            // check if there is already an object in startLocation 
+            while (!canAdd)
+            {
+                canAdd = true;
+                trys++;
+
+                /*if (there is already an object in startLocation)
+                {
+                    canAdd = false;
+                    break;
+                }*/
+
+                if (trys >= maxNumberOfTrys)
+                {
+                    Debug.Log("satruation");
+                    break;
+                }
+            }
+            if (canAdd)
+            {
+                Dictionary<string, string> uavData = new Dictionary<string, string>();
+                uavData["weight"] = "6";
+                uavData["speed"] = "0";
+                uavData["max_speed"] = "1000";
+                uavData["chrg"] = "0";
+
+                int numberOfCmds = numberOfMoveCmds + 9;
+                string[] cmdList = new string[numberOfCmds];
+                bool[] cmdListStrength = new bool[numberOfCmds];
+
+                cmdList[0] = "powerON";
+                cmdListStrength[0] = true;
+
+                double speed;
+                if (collisionAvoidanceApproach == 6)
+                {
+                    // Geometric strategy proposal (GeoDrone): choose a random value between half and maximum drone velocity
+                    speed = UnityEngine.Random.Range(droneMaxInitialSpeed / 2, droneMaxInitialSpeed);
+                }
+                else
+                {
+                    // Literature geometric strategy (formation flight): does not vary velocity between drones
+                    speed = droneMaxInitialSpeed;
+                }
+
+                cmdList[1] = "setSpeed " + speed.ToString();
+                cmdListStrength[1] = true;
+                /*if (testI == 3)
+                {
+                    cmdList[1] = "setSpeed " + 15.ToString();
+                } else if (testI == 4)
+                {
+                    cmdList[1] = "setSpeed " + Vector3.Magnitude(new Vector3(15, 0, -14.5f)).ToString();
+                }*/
+                // take off
+                int takeOffHeight = minimumFlightHeight + UnityEngine.Random.Range(0, rangey) * 10;
                 cmdList[2] = "move x" + startLocation.x + " y" + (takeOffHeight) + " z" +
                     startLocation.z;
                 cmdListStrength[2] = false;
@@ -280,7 +478,7 @@ public class SimulationManager : MonoBehaviour
                 cmdList[5 + numberOfMoveCmds] = "move y" + (takeOffHeight);
                 cmdListStrength[5 + numberOfMoveCmds] = false;
                 // go back to start location, land, and power off
-                cmdList[6 + numberOfMoveCmds] = "move x" + startLocation.x + " y" + (takeOffHeight) + " z" + 
+                cmdList[6 + numberOfMoveCmds] = "move x" + startLocation.x + " y" + (takeOffHeight) + " z" +
                     startLocation.z;
                 cmdListStrength[6 + numberOfMoveCmds] = true;
                 cmdList[7 + numberOfMoveCmds] = "move x" + startLocation.x + " y" + (1) + " z" + startLocation.z;
@@ -296,10 +494,11 @@ public class SimulationManager : MonoBehaviour
                 state.cmdListStrength = cmdListStrength;
 
                 // create new drone
-                state.createGameObject();
+                GameObject drone = state.createGameObject();
+                drone.GetComponent<droneWithPid>().detourOn = true;
             }
             numberOfSpawnedDrones++;
-            droneSpawnTimer.Duration = - (float)Math.Log(1 - UnityEngine.Random.Range(0f, 1f)) / averageArrivalRate; //10; // 0.01f;
+            droneSpawnTimer.Duration = -(float)Math.Log(1 - UnityEngine.Random.Range(0f, 1f)) / averageArrivalRate; //10; // 0.01f;
             if (numberOfSpawnedDrones < numberOfDrones)
                 droneSpawnTimer.Run();
 
@@ -319,19 +518,19 @@ public class SimulationManager : MonoBehaviour
             numberOfDrones = 0;
 
         // Speedup simulation
-        if (numberOfDrones < 50)
-        {
-            Time.timeScale = 9;
-        }
-        else if (numberOfDrones == 50)
-        {
-            Time.timeScale = 7; // when executing together with another instance, use 6
-        }
-        else
-        {
-            Time.timeScale = 3; // 3; when executing together with another instance, use 2.5f;
-                                // when executing with other two instances, use 1
-        }
+        //if (numberOfDrones < 50)
+        //{
+        //    Time.timeScale = 9;
+        //}
+        //else if (numberOfDrones == 50)
+        //{
+        //    Time.timeScale = 7; // when executing together with another instance, use 6
+        //}
+        //else
+        //{
+        //    Time.timeScale = 3; // 3; when executing together with another instance, use 2.5f;
+        //                        // when executing with other two instances, use 1
+        //}
         Time.timeScale = 3;
         // If you multiply fixedDeltaTime in relation to timeScale, you will perform fewer simulation steps per second
         //Time.fixedDeltaTime = 0.02f * Time.timeScale;
@@ -402,8 +601,14 @@ public class SimulationManager : MonoBehaviour
         maximumStableTime = PlayerPrefs.GetInt("maximumStableTime");
         minimumStableTime = PlayerPrefs.GetInt("minimumStableTime");
 
-        // Set start locations for drones
-        setStartLocations();
+        if (PlayerPrefs.GetInt("numberOfStationsScenario") > 0)
+        {
+            setStationsLocations();
+        }
+        else
+        {
+            setStartLocations();
+        }
 
         // start timer timerToDefineTheStableTime to measure the number of collisions per interval and define the stable time
         timerToDefineTheStableTime = gameObject.AddComponent<Timer>();
@@ -424,21 +629,35 @@ public class SimulationManager : MonoBehaviour
     int maximumNumberOfSimultaneousDrones = 0;
     string createStringOfValues(IList<int> values)
     {
-        string stringOfValues = values[0].ToString();
-        for (int i = 1; i < values.Count; i++)
+        if (values.Count > 0)
         {
-            stringOfValues = string.Concat(stringOfValues, string.Concat(",", values[i].ToString()));
+            string stringOfValues = values[0].ToString();
+            for (int i = 1; i < values.Count; i++)
+            {
+                stringOfValues = string.Concat(stringOfValues, string.Concat(",", values[i].ToString()));
+            }
+            return stringOfValues;
         }
-        return stringOfValues;
+        else
+        {
+            return string.Empty;
+        }
     }
     string createStringOfFloatValues(IList<double> values)
     {
-        string stringOfValues = values[0].ToString();
-        for (int i = 1; i < values.Count; i++)
+        if (values.Count > 0)
         {
-            stringOfValues = string.Concat(stringOfValues, string.Concat(",", values[i].ToString()));
+            string stringOfValues = values[0].ToString();
+            for (int i = 1; i < values.Count; i++)
+            {
+                stringOfValues = string.Concat(stringOfValues, string.Concat(",", values[i].ToString()));
+            }
+            return stringOfValues;
         }
-        return stringOfValues;
+        else
+        {
+            return string.Empty;
+        }
     }
     void convertNumberIntoProbabilityOfDroneTransitsToState()
     {
@@ -511,7 +730,14 @@ public class SimulationManager : MonoBehaviour
     {
         if (droneSpawnTimer.Finished)
         {
-            spawnDrone();
+            if(PlayerPrefs.GetInt("numberOfStationsScenario") > 0)
+            {
+                spawnDroneDrems();
+            }
+            else
+            {
+                spawnDrone();
+            }
         }
 
         if (startedTimerToDefineTheStableTime == false /*&& Time.timeSinceLevelLoad > minimumStableTime*/)
