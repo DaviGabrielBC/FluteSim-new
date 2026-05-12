@@ -73,14 +73,3 @@ crashlytics-build.properties
 # Temporary auto-generated Android Assets
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
 /[Aa]ssets/[Ss]treamingAssets/aa/*
-
-# Custom exclusions for dissertation project
-*.py
-.venv/
-.vscode/
-bin/
-*.md
-!README_en.md
-!README.md
-scripts de coletas de resultados/
-*.sh
