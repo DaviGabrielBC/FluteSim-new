@@ -1,7 +1,7 @@
+﻿using System;
 using System.Collections.Generic;
-using UnityEngine;
 using System.Xml.Serialization;
-using System;
+using UnityEngine;
 
 public class droneWithPid : UAV
 {
@@ -70,6 +70,14 @@ public class droneWithPid : UAV
     float targetToleranceDistance = 0.2f;
     uint collisionAvoidanceCmdIndex = 0;
     int collisionAvoidanceApproach = 0;
+    int baseCollisionAvoidanceApproach = 0;
+    int conservativeCollisionAvoidanceApproach = 0;
+    float adaptiveLatencyThresholdSeconds = 0.060f;
+    bool returnAvoidanceApproach = true;
+    bool switchedToConservativeApproach = false;
+    bool hasSmoothedLatencySample = false;
+    float smoothedCommunicationLatencySeconds = 0.0f;
+    float adaptiveLatencyEwmaAlpha = 0.15f;
     Vector3 startLocation;
 
     float targetHeight;
@@ -80,7 +88,7 @@ public class droneWithPid : UAV
     int totalNumberOfDeviations = 0;
     int outwardJourneyNumberOfDeviations = 0;
     int returnTripNumberOfDeviations = 0;
-    int deliveryNumberOfDeviations = 0; 
+    int deliveryNumberOfDeviations = 0;
     int takeoffNumberOfDeviations = 0;
     int landingNumberOfDeviations = 0;
     List<int> numberOfDeviationsPerEvent = new List<int>();
@@ -95,12 +103,60 @@ public class droneWithPid : UAV
     float safetyRadius = 30;
     bool deviating = false;
 
+    // IMPLEMENTACAO ATRASO (base)
+    // Sorteia um atraso base por pacote entre 0.500 e 1.000 s (500–1000 ms).
+    //float communicationDelayMin = 0.500f;
+    //float communicationDelayMax = 1.000f;
+    // float communicationDelayMin = 1.0f;
+    // float communicationDelayMax = 1.0f;
+    //float communicationDelayMin = 0.550f; // 550 ms
+    //float communicationDelayMax = 0.800f; // 800 ms
+    //float communicationDelayMin = 0.060f; // 60 ms
+    //float communicationDelayMax = 0.250f; // 250 ms
+    //float communicationDelayMin = 0.020f; // 20 ms
+    //float communicationDelayMax = 0.070f; // 70 ms
+    //float communicationDelayMin = 0.500f; // 500 ms
+    //float communicationDelayMax = 0.500f; // 500 ms
+    //float communicationDelayMin = 0.045f; // 45 ms
+    //float communicationDelayMax = 0.160f; // 160 ms
+    float communicationDelayMin = 0.008f; // 8 ms
+    float communicationDelayMax = 0.035f; // 35 ms
+    //float communicationDelay = 0.550f; // fallback legado caso min/max inválidos
+    //float communicationDelayMin = 1.0f;
+    //float communicationDelayMax = 1.0f;
+    float communicationDelay = 0.035f; // fallback legado caso min/max inválidos
+                                       //float communicationDelay = 0.015f; // fallback legado caso min/max inválidos
+
+    // [CONFIGURAÇÃO DE JITTER / REDE]
+    // Variáveis para simulação de jitter de latência de rede
+    bool latencyJitterEnabled = true;
+    string latencyJitterDistribution = "Gaussian"; // "Gaussian", "Uniform", "Pareto"
+    float latencyJitterSigmaSeconds = 0.003f; //
+    float latencyJitterParetoShape = 2.5f; // Shape parameter for Pareto distribution
+    bool burstModeEnabled = false;
+    bool packetReorderingEnabled = false;
+
+    // [BURST/REORDER CONFIG]
+    // Mantém o comportamento simples e contínuo no mesmo pipeline já existente.
+    float burstStartProbability = 0.08f;
+    int burstMinPackets = 2;
+    int burstMaxPackets = 6;
+    float burstExtraDelayMinSeconds = 0.030f;
+    float burstExtraDelayMaxSeconds = 0.120f;
+    int burstPacketsRemaining = 0;
+    float packetReorderingProbability = 0.10f;
+
     public struct obstacleData
     {
         public string obstacleName;
         public Vector3 myPosition;
-        public float timeStamp;
-        public Vector3 obstacleRelativePosition;
+        public float timeStamp; // O instante da ÚLTIMA leitura válida
+
+        // [IMPLEMENTACAO ATRASO]
+        // Armazena o tempo de jogo (Time.timeSinceLevelLoad) em que a PRÓXIMA leitura será permitida.
+        public float nextUpdateTime;
+
+        public Vector3 obstacleRelativePosition; // A posição relativa na ÚLTIMA leitura válida
         public bool willCollide;
         public Vector3 relativeVelocity;
         public Vector3 lineOfSightVector;
@@ -108,6 +164,11 @@ public class droneWithPid : UAV
         public double collisionDetectionAngle;
         public double positiveBeta;
         public bool deadlock;
+
+        // [REORDENAÇÃO]
+        // Armazena uma amostra antiga para entrega fora de ordem em um ciclo futuro.
+        public bool hasPendingReorderedSample;
+        public Vector3 pendingReorderedRelativePosition;
     };
     List<obstacleData> obstaclesData = new List<obstacleData>();
     SphereCollider testSphereCollider = new SphereCollider();
@@ -141,6 +202,69 @@ public class droneWithPid : UAV
     public int GetTripState()
     {
         return tripState;
+    }
+
+    void ApplyAvoidanceApproach(int newApproach, string reason, bool isReturn)
+    {
+        if (collisionAvoidanceApproach == newApproach)
+            return;
+
+        int oldApproach = collisionAvoidanceApproach;
+        collisionAvoidanceApproach = newApproach;
+        singleDroneDeviationChoice = (collisionAvoidanceApproach == 4);
+
+        if (isReturn)
+        {
+            Debug.Log("[AdaptiveAvoidance][" + name + "] RETORNO: " + oldApproach + " -> " + newApproach +
+                      " | latencyEWMA=" + (smoothedCommunicationLatencySeconds * 1000.0f).ToString("F2") +
+                      " ms | threshold=" + (adaptiveLatencyThresholdSeconds * 1000.0f).ToString("F2") +
+                      " ms | reason=" + reason);
+        }
+        else
+        {
+            Debug.Log("[AdaptiveAvoidance][" + name + "] TROCA: " + oldApproach + " -> " + newApproach +
+                      " | latencyEWMA=" + (smoothedCommunicationLatencySeconds * 1000.0f).ToString("F2") +
+                      " ms | threshold=" + (adaptiveLatencyThresholdSeconds * 1000.0f).ToString("F2") +
+                      " ms | reason=" + reason);
+        }
+    }
+
+    void UpdateAdaptiveAvoidanceFromLatency(float sampledCommunicationDelaySeconds)
+    {
+        if (!hasSmoothedLatencySample)
+        {
+            smoothedCommunicationLatencySeconds = sampledCommunicationDelaySeconds;
+            hasSmoothedLatencySample = true;
+        }
+        else
+        {
+            smoothedCommunicationLatencySeconds = Mathf.Lerp(
+                smoothedCommunicationLatencySeconds,
+                sampledCommunicationDelaySeconds,
+                adaptiveLatencyEwmaAlpha);
+        }
+
+        if (!switchedToConservativeApproach)
+        {
+            if (smoothedCommunicationLatencySeconds >= adaptiveLatencyThresholdSeconds)
+            {
+                switchedToConservativeApproach = true;
+                ApplyAvoidanceApproach(
+                    conservativeCollisionAvoidanceApproach,
+                    "latency_above_threshold",
+                    false);
+            }
+            return;
+        }
+
+        if (returnAvoidanceApproach && smoothedCommunicationLatencySeconds < adaptiveLatencyThresholdSeconds)
+        {
+            switchedToConservativeApproach = false;
+            ApplyAvoidanceApproach(
+                baseCollisionAvoidanceApproach,
+                "latency_back_below_threshold",
+                true);
+        }
     }
 
     void GetPlayerPrefs()
@@ -183,9 +307,32 @@ public class droneWithPid : UAV
         else
             collisionAvoidanceApproach = 0;
 
+        // Base strategy is configured by collisionAvoidanceApproach.
+        baseCollisionAvoidanceApproach = collisionAvoidanceApproach;
+
+        if (PlayerPrefs.HasKey("adaptiveConservativeAvoidanceApproach"))
+            conservativeCollisionAvoidanceApproach = PlayerPrefs.GetInt("adaptiveConservativeAvoidanceApproach");
+        else
+            conservativeCollisionAvoidanceApproach = 4;
+
+        if (PlayerPrefs.HasKey("adaptiveLatencyThresholdMs"))
+            adaptiveLatencyThresholdSeconds = PlayerPrefs.GetFloat("adaptiveLatencyThresholdMs") / 1000.0f;
+
+        if (PlayerPrefs.HasKey("returnAvoidanceApproach"))
+            returnAvoidanceApproach = PlayerPrefs.GetInt("returnAvoidanceApproach") == 1;
+
+        // Start each drone on the configured base strategy.
+        collisionAvoidanceApproach = baseCollisionAvoidanceApproach;
+        switchedToConservativeApproach = false;
+        hasSmoothedLatencySample = false;
+
         if (collisionAvoidanceApproach == 4)
         {
             singleDroneDeviationChoice = true;
+        }
+        else
+        {
+            singleDroneDeviationChoice = false;
         }
 
         // variables needed to measure time in different parts of the trip
@@ -200,6 +347,92 @@ public class droneWithPid : UAV
             minimumStableTime = 10;
 
         executionNumber = PlayerPrefs.GetInt("executionNumber");
+
+        // Load network/jitter configuration from PlayerPrefs
+        if (PlayerPrefs.HasKey("communicationDelayMin"))
+            communicationDelayMin = PlayerPrefs.GetFloat("communicationDelayMin");
+        if (PlayerPrefs.HasKey("communicationDelayMax"))
+            communicationDelayMax = PlayerPrefs.GetFloat("communicationDelayMax");
+        if (PlayerPrefs.HasKey("latencyJitterDistribution"))
+            latencyJitterDistribution = PlayerPrefs.GetString("latencyJitterDistribution");
+        if (PlayerPrefs.HasKey("latencyJitterSigmaMs"))
+            latencyJitterSigmaSeconds = PlayerPrefs.GetFloat("latencyJitterSigmaMs") / 1000.0f; // Convert ms to seconds
+        if (PlayerPrefs.HasKey("latencyJitterParetoShape"))
+            latencyJitterParetoShape = PlayerPrefs.GetFloat("latencyJitterParetoShape");
+        if (PlayerPrefs.HasKey("latencyJitterEnabled"))
+            latencyJitterEnabled = PlayerPrefs.GetInt("latencyJitterEnabled") == 1;
+
+        // Compatibilidade entre nomenclaturas antigas e novas
+        if (PlayerPrefs.HasKey("packetReorderingEnabled"))
+            packetReorderingEnabled = PlayerPrefs.GetInt("packetReorderingEnabled") == 1;
+        else if (PlayerPrefs.HasKey("latencyPacketReorderingEnabled"))
+            packetReorderingEnabled = PlayerPrefs.GetInt("latencyPacketReorderingEnabled") == 1;
+
+        if (PlayerPrefs.HasKey("burstModeEnabled"))
+            burstModeEnabled = PlayerPrefs.GetInt("burstModeEnabled") == 1;
+        else if (PlayerPrefs.HasKey("latencyBurstModeEnabled"))
+            burstModeEnabled = PlayerPrefs.GetInt("latencyBurstModeEnabled") == 1;
+
+        // Reinicia estado interno de burst a cada drone inicializado
+        burstPacketsRemaining = 0;
+    }
+
+    // Método para amostrar atraso de comunicação com jitter
+    float SampleCommunicationDelay()
+    {
+        float baseDelay = UnityEngine.Random.Range(communicationDelayMin, communicationDelayMax);
+        float totalDelay = baseDelay;
+
+        if (latencyJitterEnabled)
+        {
+            float jitter = 0.0f;
+            switch (latencyJitterDistribution)
+            {
+                case "Gaussian":
+                    jitter = SampleGaussian(0.0f, latencyJitterSigmaSeconds);
+                    break;
+                case "Uniform":
+                    jitter = UnityEngine.Random.Range(-latencyJitterSigmaSeconds, latencyJitterSigmaSeconds);
+                    break;
+                case "Pareto":
+                    // Simplified Pareto implementation
+                    float u = UnityEngine.Random.value;
+                    jitter = latencyJitterSigmaSeconds * (1.0f / Mathf.Pow(1.0f - u, 1.0f / latencyJitterParetoShape) - 1.0f);
+                    break;
+            }
+
+            totalDelay += jitter;
+        }
+
+        if (burstModeEnabled)
+            totalDelay += SampleBurstDelay();
+
+        float sampledDelay = Mathf.Max(0.0f, totalDelay);
+        UpdateAdaptiveAvoidanceFromLatency(sampledDelay);
+        return sampledDelay;
+    }
+
+    float SampleBurstDelay()
+    {
+        if (burstPacketsRemaining <= 0)
+        {
+            if (UnityEngine.Random.value < burstStartProbability)
+                burstPacketsRemaining = UnityEngine.Random.Range(burstMinPackets, burstMaxPackets + 1);
+            else
+                return 0.0f;
+        }
+
+        burstPacketsRemaining--;
+        return UnityEngine.Random.Range(burstExtraDelayMinSeconds, burstExtraDelayMaxSeconds);
+    }
+
+    // Método para amostrar distribuição Gaussiana usando Box-Muller
+    float SampleGaussian(float mean, float sigma)
+    {
+        float u1 = UnityEngine.Random.value;
+        float u2 = UnityEngine.Random.value;
+        float randStdNormal = Mathf.Sqrt(-2.0f * Mathf.Log(u1)) * Mathf.Sin(2.0f * Mathf.PI * u2);
+        return mean + sigma * randStdNormal;
     }
 
     public new void Start()
@@ -264,50 +497,50 @@ public class droneWithPid : UAV
 
         }
         else
-        if (curCmd.Contains("move"))
-        {
-            string[] subCmd = curCmd.Split(' ');
-            bool isRletive = false;
-            bool x = false, y = false, z = false;
-            for (int subCmdIndex = 0; subCmdIndex < subCmd.Length; subCmdIndex++)
-            {//generlized the synticx of the move cmd ex: "move x1 y2" = "move y2 x1"
-                if (subCmd[subCmdIndex].Contains("x")) { x = true; target.x = float.Parse(subCmd[subCmdIndex].Substring(1)); }
+            if (curCmd.Contains("move"))
+            {
+                string[] subCmd = curCmd.Split(' ');
+                bool isRletive = false;
+                bool x = false, y = false, z = false;
+                for (int subCmdIndex = 0; subCmdIndex < subCmd.Length; subCmdIndex++)
+                {//generlized the synticx of the move cmd ex: "move x1 y2" = "move y2 x1"
+                    if (subCmd[subCmdIndex].Contains("x")) { x = true; target.x = float.Parse(subCmd[subCmdIndex].Substring(1)); }
 
-                if (subCmd[subCmdIndex].Contains("y"))
+                    if (subCmd[subCmdIndex].Contains("y"))
+                    {
+                        y = true;
+                        target.y = float.Parse(subCmd[subCmdIndex].Substring(1));
+                        if (target.y >= minimumFlightHeight)
+                        {
+                            targetHeight = target.y;
+                            targetHeightSet = true;
+                        }
+                    }
+
+                    if (subCmd[subCmdIndex].Contains("z")) { z = true; target.z = float.Parse(subCmd[subCmdIndex].Substring(1)); }
+
+                    if (subCmd[subCmdIndex].Contains("r")) isRletive = true;
+                    //                Debug.Log(subCmd[subCmdIndex]);
+
+                }
+                if (!x)
+                    target.x = transform.position.x;
+                if (!y)
                 {
-                    y = true;
-                    target.y = float.Parse(subCmd[subCmdIndex].Substring(1));
+                    target.y = transform.position.y;
                     if (target.y >= minimumFlightHeight)
                     {
                         targetHeight = target.y;
                         targetHeightSet = true;
                     }
                 }
-
-                if (subCmd[subCmdIndex].Contains("z")) { z = true; target.z = float.Parse(subCmd[subCmdIndex].Substring(1)); }
-
-                if (subCmd[subCmdIndex].Contains("r")) isRletive = true;
-                //                Debug.Log(subCmd[subCmdIndex]);
-
+                if (!z)
+                    target.z = transform.position.z;
+                if (isRletive)
+                    target += this.transform.position;
+                curCmd = "move";
+                curMoveCmd = target;
             }
-            if (!x)
-                target.x = transform.position.x;
-            if (!y)
-            {
-                target.y = transform.position.y;
-                if (target.y >= minimumFlightHeight)
-                {
-                    targetHeight = target.y;
-                    targetHeightSet = true;
-                }
-            }
-            if (!z)
-                target.z = transform.position.z;
-            if (isRletive)
-                target += this.transform.position;
-            curCmd = "move";
-            curMoveCmd = target;
-        }
         if (curCmd.Contains("wait"))
         {
             if (curCmd.Contains("s"))
@@ -346,7 +579,7 @@ public class droneWithPid : UAV
             //     Debug.Log("speed:"+setspeed.ToString());
             curCmd = "setSpeed";
         }
-               
+
         cmdDone = false;
 
     }
@@ -508,7 +741,7 @@ public class droneWithPid : UAV
             {
                 //Debug.Log ("target "+target);
                 Vector3 err = target - transform.position;
-    
+
                 // float remaningTime = dir.magnitude / speed;
 
                 Vector3 dir = err.normalized;
@@ -603,7 +836,7 @@ public class droneWithPid : UAV
 
         // Measure the percentage of the travel that the drone flew out of the control volume of 1 km x 1 km x 60 m
         numberOfTimeSteps++;
-        if (transform.position.x > 500 + targetToleranceDistance || transform.position.x < -500 - targetToleranceDistance || 
+        if (transform.position.x > 500 + targetToleranceDistance || transform.position.x < -500 - targetToleranceDistance ||
             transform.position.z > 500 + targetToleranceDistance || transform.position.z < -500 - targetToleranceDistance ||
             transform.position.y > 60 + targetToleranceDistance || transform.position.y < 1 - targetToleranceDistance)
         {
@@ -673,6 +906,17 @@ public class droneWithPid : UAV
         // other metrics about the collision
         if (Time.timeSinceLevelLoad > minimumStableTime && Time.timeSinceLevelLoad < maximumStableTime)
         {
+            // Verificar se o atraso contribuiu para a colisão
+            bool delayContributedToCollision = false;
+            foreach (var obstacle in obstaclesData)
+            {
+                if (obstacle.nextUpdateTime > Time.timeSinceLevelLoad)
+                {
+                    delayContributedToCollision = true;
+                    break;
+                }
+            }
+
             // save simulation time until collision
             float timeUntilCollision = Time.timeSinceLevelLoad - startTime;
 
@@ -696,7 +940,7 @@ public class droneWithPid : UAV
                 }
                 else if (detectedObject.name == "Plane")
                 {
-                    collisionTripStepOfWhichDronesCollided = collisionTripStepOfWhichDronesCollided  + ",Plane!";
+                    collisionTripStepOfWhichDronesCollided = collisionTripStepOfWhichDronesCollided + ",Plane!";
                     print("\n Plane collision! " + name);
                 }
             }
@@ -764,8 +1008,8 @@ public class droneWithPid : UAV
                 meanNumberOfDeviations /= numberOfDeviationsPerEvent.Count;
             }
 
-            string droneCollisionData = executionNumber + "," + name.Substring(6) + "," + collisionDistanceToTheBase.ToString() + "," + timeUntilCollision.ToString() /*+ " seconds"*/ + "," +  
-                collisionPosition.x.ToString() + "," + collisionPosition.y.ToString() + "," + collisionPosition.z.ToString() + "," + 
+            string droneCollisionData = executionNumber + "," + name.Substring(6) + "," + collisionDistanceToTheBase.ToString() + "," + timeUntilCollision.ToString() /*+ " seconds"*/ + "," +
+                collisionPosition.x.ToString() + "," + collisionPosition.y.ToString() + "," + collisionPosition.z.ToString() + "," +
                 collisionTripStep.ToString();
 
             droneWithPid otherDrone = collision.gameObject.GetComponent<droneWithPid>();
@@ -785,21 +1029,22 @@ public class droneWithPid : UAV
                     otherDroneDirectionOnCollision = selectDirection(otherDirection);
                 }
 
-                droneCollisionData = droneCollisionData + "," + collisionTripStepOfPairsThatCollided + "," + whichPairOfDronesCollided + "," + 
-                    droneDirectionOnCollision.ToString() + "," + otherDroneDirectionOnCollision.ToString() + "," + deviationStateAtCollision.ToString() + 
+                droneCollisionData = droneCollisionData + "," + collisionTripStepOfPairsThatCollided + "," + whichPairOfDronesCollided + "," +
+                    droneDirectionOnCollision.ToString() + "," + otherDroneDirectionOnCollision.ToString() + "," + deviationStateAtCollision.ToString() +
                     "," + otherDrone.deviationStateAtCollision.ToString();
-            } else
+            }
+            else
             {
                 droneCollisionData = droneCollisionData + ",,," + droneDirectionOnCollision.ToString() + ",," + deviationStateAtCollision.ToString() + ",";
             }
 
-            droneCollisionData = droneCollisionData + "," + hasCollidedAfterDeviation.ToString() + "," + numberOfDeviations.ToString() + "," + 
+            droneCollisionData = droneCollisionData + "," + hasCollidedAfterDeviation.ToString() + "," + numberOfDeviations.ToString() + "," +
                 collidedDroneWasTheFirstDetectedDrone.ToString() + "," + totalDetectedDrones.Count.ToString();
 
             if (collisionTripStep > 4)
             {
-                droneCollisionData = droneCollisionData + "," + totalNumberOfDeviations.ToString() + "," + takeoffNumberOfDeviations.ToString() + "," + 
-                    outwardJourneyNumberOfDeviations.ToString() + "," + deliveryNumberOfDeviations.ToString() + "," + returnTripNumberOfDeviations.ToString() + 
+                droneCollisionData = droneCollisionData + "," + totalNumberOfDeviations.ToString() + "," + takeoffNumberOfDeviations.ToString() + "," +
+                    outwardJourneyNumberOfDeviations.ToString() + "," + deliveryNumberOfDeviations.ToString() + "," + returnTripNumberOfDeviations.ToString() +
                     "," + landingNumberOfDeviations.ToString() + "," + meanNumberOfDeviations.ToString();
             }
             else if (collisionTripStep > 3)
@@ -810,18 +1055,49 @@ public class droneWithPid : UAV
             }
             else if (collisionTripStep > 1)
             {
-                droneCollisionData = droneCollisionData + "," + totalNumberOfDeviations.ToString() + "," + takeoffNumberOfDeviations.ToString() + "," + 
+                droneCollisionData = droneCollisionData + "," + totalNumberOfDeviations.ToString() + "," + takeoffNumberOfDeviations.ToString() + "," +
                     outwardJourneyNumberOfDeviations.ToString() + "," + deliveryNumberOfDeviations.ToString() + ",,," + meanNumberOfDeviations.ToString();
             }
             else if (collisionTripStep > 0)
             {
                 droneCollisionData = droneCollisionData + "," + totalNumberOfDeviations.ToString() + "," + takeoffNumberOfDeviations.ToString() + "," +
                     outwardJourneyNumberOfDeviations.ToString() + ",,,," + meanNumberOfDeviations.ToString();
-            } else
+            }
+            else
             {
-                droneCollisionData = droneCollisionData + "," + totalNumberOfDeviations.ToString() + "," + takeoffNumberOfDeviations.ToString() + ",,,,," + 
+                droneCollisionData = droneCollisionData + "," + totalNumberOfDeviations.ToString() + "," + takeoffNumberOfDeviations.ToString() + ",,,,," +
                     meanNumberOfDeviations.ToString();
             }
+
+            // Adicionar indicador se o atraso contribuiu para a colisão
+            droneCollisionData = droneCollisionData + "," + (delayContributedToCollision ? "1" : "0");
+
+            // Registro dedicado da estratégia ativa no exato momento da colisão.
+            // Formato:
+            // execution,drone,time,tripState,myApproach,myIsConservative,myLatencyEwmaMs,thresholdMs,otherDrone,otherApproach,otherIsConservative,delayContributed
+            droneWithPid otherDroneForStrategy = collision.gameObject.GetComponent<droneWithPid>();
+            string otherDroneName = "";
+            string otherDroneApproach = "";
+            string otherDroneIsConservative = "";
+            if (otherDroneForStrategy != null)
+            {
+                otherDroneName = otherDroneForStrategy.name;
+                otherDroneApproach = otherDroneForStrategy.collisionAvoidanceApproach.ToString();
+                otherDroneIsConservative = otherDroneForStrategy.switchedToConservativeApproach ? "1" : "0";
+            }
+
+            string collisionStrategyData = executionNumber + "," +
+                name + "," +
+                Time.timeSinceLevelLoad.ToString() + "," +
+                collisionTripStep.ToString() + "," +
+                collisionAvoidanceApproach.ToString() + "," +
+                (switchedToConservativeApproach ? "1" : "0") + "," +
+                (smoothedCommunicationLatencySeconds * 1000.0f).ToString() + "," +
+                (adaptiveLatencyThresholdSeconds * 1000.0f).ToString() + "," +
+                otherDroneName + "," +
+                otherDroneApproach + "," +
+                otherDroneIsConservative + "," +
+                (delayContributedToCollision ? "1" : "0");
 
             // collisionTripStepOfWhichDronesCollided and totalDetectedDronesNames may produce different number of cells; be careful
             //droneCollisionData = droneCollisionData + "," + collisionTripStepOfWhichDronesCollided + totalDetectedDronesNames;
@@ -830,6 +1106,7 @@ public class droneWithPid : UAV
 
             // create a csv to write all the drone collision data
             DataLogger.saveDataIntoFile(droneCollisionData, "droneCollisionData", "csv", name);
+            DataLogger.saveDataIntoFile(collisionStrategyData, "collisionStrategyData", "csv", name);
         }
     }
 
@@ -921,7 +1198,7 @@ public class droneWithPid : UAV
         // For Markov Chains
         UpdateTripStateAndStateTransitionsForCollision(simulationRoot);
 
-        OnApplicationQuit(); 
+        OnApplicationQuit();
 
         //cmdList = new string[2];
         //cmdList[0] = "move y0 x"+transform.position.x.ToString()+" z"+ transform.position.z.ToString();
@@ -939,13 +1216,13 @@ public class droneWithPid : UAV
         if (src.ContainsKey("weight"))
             weight = float.Parse(src["weight"]);
         else Debug.Log("weight is missing in " + base.name);
-               
+
 
         if (src.ContainsKey("speed"))
             speed = float.Parse(src["speed"]);
         else Debug.Log("speed is missing in " + base.name);
 
-        
+
         if (src.ContainsKey("max_speed"))
             max_speed = float.Parse(src["max_speed"]);
         else Debug.Log("max_speed is missing in " + base.name);
@@ -1104,16 +1381,20 @@ public class droneWithPid : UAV
         if (collisionTripStep == 0)
         {
             takeoffNumberOfDeviations++;
-        } else if (collisionTripStep == 1)
+        }
+        else if (collisionTripStep == 1)
         {
             outwardJourneyNumberOfDeviations++;
-        } else if (collisionTripStep == 2 || collisionTripStep == 3)
+        }
+        else if (collisionTripStep == 2 || collisionTripStep == 3)
         {
             deliveryNumberOfDeviations++;
-        } else if (collisionTripStep == 4)
+        }
+        else if (collisionTripStep == 4)
         {
             returnTripNumberOfDeviations++;
-        } else
+        }
+        else
         {
             landingNumberOfDeviations++;
         }
@@ -1147,15 +1428,18 @@ public class droneWithPid : UAV
         {
             collisionRadiusSignx = 1;
             collisionRadiusSignz = -1;
-        } else if (Math.Sign(myDirection.x) > 0 && Math.Sign(myDirection.z) < 0)
+        }
+        else if (Math.Sign(myDirection.x) > 0 && Math.Sign(myDirection.z) < 0)
         {
             collisionRadiusSignx = -1;
             collisionRadiusSignz = -1;
-        } else if (Math.Sign(myDirection.x) < 0 && Math.Sign(myDirection.z) > 0)
+        }
+        else if (Math.Sign(myDirection.x) < 0 && Math.Sign(myDirection.z) > 0)
         {
             collisionRadiusSignx = 1;
             collisionRadiusSignz = 1;
-        } else
+        }
+        else
         {
             collisionRadiusSignx = -1;
             collisionRadiusSignz = 1;
@@ -1178,12 +1462,12 @@ public class droneWithPid : UAV
         if (Math.Sign(myDirection.x) > 0 && Math.Sign(myDirection.z) >= 0)
         {
             collisionRadiusSignx = -1;
-            collisionRadiusSignz =  1;
+            collisionRadiusSignz = 1;
         }
         else if (Math.Sign(myDirection.x) > 0 && Math.Sign(myDirection.z) < 0)
         {
-            collisionRadiusSignx =  1;
-            collisionRadiusSignz =  1;
+            collisionRadiusSignx = 1;
+            collisionRadiusSignz = 1;
         }
         else if (Math.Sign(myDirection.x) < 0 && Math.Sign(myDirection.z) > 0)
         {
@@ -1192,7 +1476,7 @@ public class droneWithPid : UAV
         }
         else
         {
-            collisionRadiusSignx =  1;
+            collisionRadiusSignx = 1;
             collisionRadiusSignz = -1;
         }
 
@@ -1263,19 +1547,10 @@ public class droneWithPid : UAV
                         AddDroneCollisionData(other);
                     }
 
-                    obstacleData startObstacleData;
-                    startObstacleData.obstacleName = other.name;
-                    startObstacleData.myPosition = transform.position;
-                    startObstacleData.obstacleRelativePosition = transform.position - other.transform.position;
-                    startObstacleData.timeStamp = Time.timeSinceLevelLoad;
-                    startObstacleData.willCollide = false;
-                    startObstacleData.relativeVelocity = Vector3.zero;
-                    startObstacleData.lineOfSightVector = Vector3.zero;
-                    startObstacleData.obstacleDistance = 0;
-                    startObstacleData.collisionDetectionAngle = 0;
-                    startObstacleData.positiveBeta = 0;
-                    startObstacleData.deadlock = false;
-                    obstaclesData.Add(startObstacleData);
+                    // [IMPLEMENTACAO ATRASO]
+                    // A função original obstacleData.Add foi substituída por esta,
+                    // que inicializa os campos de atraso.
+                    PopulateObstaclesData(other);
 
                     if (collisionAvoidanceApproach == 1 && detourOn)
                     {
@@ -1350,8 +1625,15 @@ public class droneWithPid : UAV
         obstacleData startObstacleData;
         startObstacleData.obstacleName = other.name;
         startObstacleData.myPosition = transform.position;
+
+        // [IMPLEMENTACAO ATRASO]
+        // Armazena a posição relativa e o tempo da *primeira detecção* (leitura inicial).
         startObstacleData.obstacleRelativePosition = transform.position - other.transform.position;
         startObstacleData.timeStamp = Time.timeSinceLevelLoad;
+        // Agenda a *próxima* leitura/processamento para ocorrer após o delay de comunicação.
+        startObstacleData.nextUpdateTime = Time.timeSinceLevelLoad + SampleCommunicationDelay();
+
+        // Inicializa os outros campos
         startObstacleData.willCollide = false;
         startObstacleData.relativeVelocity = Vector3.zero;
         startObstacleData.lineOfSightVector = Vector3.zero;
@@ -1359,6 +1641,8 @@ public class droneWithPid : UAV
         startObstacleData.collisionDetectionAngle = 0;
         startObstacleData.positiveBeta = 0;
         startObstacleData.deadlock = false;
+        startObstacleData.hasPendingReorderedSample = false;
+        startObstacleData.pendingReorderedRelativePosition = Vector3.zero;
         obstaclesData.Add(startObstacleData);
     }
     private double ChoosePositiveBeta()
@@ -1615,7 +1899,7 @@ public class droneWithPid : UAV
     }
 
     // Detour (deviate)
-    void Detour(double collisionDetectionAngle, Collider other, Vector3 relativeVelocity, droneWithPid otherDrone, 
+    void Detour(double collisionDetectionAngle, Collider other, Vector3 relativeVelocity, droneWithPid otherDrone,
         double rres, Vector3 rm, double timeToCPA, Vector3 lineOfSightVector)
     {
         deviating = true;
@@ -1642,12 +1926,14 @@ public class droneWithPid : UAV
                 if (Vector3.Magnitude(Va + 0.01f * Vector3.Cross(new Vector3(0, 1, 0), Va)) == 0)
                 {
                     UA = (Va + 0.01f * Vector3.Cross(new Vector3(0, 1, 0), Va)) / 0.001f;
-                } else
+                }
+                else
                 {
                     UA = (Va + 0.01f * Vector3.Cross(new Vector3(0, 1, 0), Va)) /
                         Vector3.Magnitude(Va + 0.01f * Vector3.Cross(new Vector3(0, 1, 0), Va));
                 }
-            } else
+            }
+            else
             {
                 UA = ((new Vector3(Va.x * (float)timeToCPA, Va.y * (float)timeToCPA,
                     Va.z * (float)timeToCPA)) + rvsa) / Vector3.Magnitude(new Vector3(Va.x *
@@ -1660,7 +1946,8 @@ public class droneWithPid : UAV
                 lambda = Math.Sign(Vector3.Cross(new Vector3(Va.x, 0, Va.z), new Vector3(UA.x, 0, UA.z)).y)
                 * Math.Acos(Math.Min(Math.Max(Vector3.Dot(new Vector3(Va.x, 0, Va.z), new Vector3(UA.x, 0, UA.z)
                 / 0.001f), -1.0), 1.0));
-            } else
+            }
+            else
             {
                 lambda = Math.Sign(Vector3.Cross(new Vector3(Va.x, 0, Va.z), new Vector3(UA.x, 0, UA.z)).y)
                 * Math.Acos(Math.Min(Math.Max(Vector3.Dot(new Vector3(Va.x, 0, Va.z), new Vector3(UA.x, 0, UA.z)
@@ -1698,11 +1985,13 @@ public class droneWithPid : UAV
             int superiorLimit = 80;
             if ((transform.position.y + (float)y) > superiorLimit)
             {
-                target.y = superiorLimit;          
-            } else if ((transform.position.y + (float)y) < 1)
+                target.y = superiorLimit;
+            }
+            else if ((transform.position.y + (float)y) < 1)
             {
                 target.y = 1;
-            } else
+            }
+            else
             {
                 target.y = transform.position.y + (float)y;
             }
@@ -1713,7 +2002,8 @@ public class droneWithPid : UAV
             UpdateCmdListAndTravelledDistanceAndNumberOfDeviations();
 
             deviationStateAtCollision = 1;
-        } else
+        }
+        else
         {
 
             // used in the deviation determination
@@ -1798,9 +2088,9 @@ public class droneWithPid : UAV
             }*/
             /*if ((Vector3.Distance(target, initialPositionAtDeviation) > 2000) /*|| (numberOfDeviations > 50 && 
                 Vector3.Distance(target, firstDeviation) < 5 || Vector3.Distance(target, secondDeviation) < 5)*///)
-                                                                                                                /*{
-                                                                                                                    RandomDeviation();
-                                                                                                                }*/
+            /*{
+                RandomDeviation();
+            }*/
         }
     }
 
@@ -1809,16 +2099,72 @@ public class droneWithPid : UAV
         // Detect collision: Calculate or update relative velocity and possibility of collision
         for (int i = 0; i < obstaclesData.Count; i++)
         {
-            if (obstaclesData[i].obstacleName == other.name && Time.timeSinceLevelLoad > obstaclesData[i].timeStamp)
+            // [IMPLEMENTACAO ATRASO]
+            // A lógica não é mais baseada em 'Time.timeSinceLevelLoad > obstaclesData[i].timeStamp'
+            // Em vez disso, verificamos se o obstáculo é o correto e se o tempo de delay já passou.
+            if (obstaclesData[i].obstacleName == other.name)
             {
-                // Calculate relative velocity
-                Vector3 relativeVelocity = ((transform.position - other.transform.position) -
-                    obstaclesData[i].obstacleRelativePosition) / (Time.timeSinceLevelLoad - obstaclesData[i].timeStamp);
+                // [IMPLEMENTACAO ATRASO]
+                // Verificamos se já passou o tempo para a próxima atualização (simulando o atraso)
+                if (Time.timeSinceLevelLoad < obstaclesData[i].nextUpdateTime)
+                {
+                    // Se ainda não passou o tempo, o drone continua "cego" (usando dados antigos).
+                    // Pulamos o cálculo e saímos do loop para este obstáculo.
+                    break; // Sai do 'for'
+                }
 
-                /* You can calculate the velocity vector using target and speed, however, if the drone is stopped, because of the 
-                 * position tolerance of the controller, the velocity vector may not be null when it should be. */
-                //Vector3 obstacleVelocity;
-                //Vector3 myVelocity = speed * (target - transform.position).normalized;
+                // --- O TEMPO DE ATRASO PASSOU. EXECUTAR A LÓGICA DE DETECÇÃO ---
+
+                // [MENSAGEM DE FIM DE ATRASO]
+                // Adicione esta linha: O atraso terminou, vamos processar os dados agora.
+                //Debug.Log($"[{Time.timeSinceLevelLoad:F3}s] [ATRNSO FINALIZADO] - {name} vai processar dados de {obstaclesData[i].obstacleName}.");
+
+                // 1. Pega a posição relativa ATUAL (a "nova leitura" do sensor)
+                Vector3 sensedRelativePosition = transform.position - other.transform.position;
+
+                // É preciso copiar a struct para alterá-la
+                obstacleData updatingObstacle = obstaclesData[i];
+
+                // [REORDENAÇÃO]
+                // Em parte das leituras, entrega uma amostra antiga fora de ordem.
+                Vector3 deliveredRelativePosition = sensedRelativePosition;
+                if (packetReorderingEnabled)
+                {
+                    if (updatingObstacle.hasPendingReorderedSample)
+                    {
+                        deliveredRelativePosition = updatingObstacle.pendingReorderedRelativePosition;
+                        updatingObstacle.hasPendingReorderedSample = false;
+                    }
+                    else if (UnityEngine.Random.value < packetReorderingProbability)
+                    {
+                        // Guarda a amostra anterior para entrega tardia em um ciclo futuro.
+                        updatingObstacle.hasPendingReorderedSample = true;
+                        updatingObstacle.pendingReorderedRelativePosition = obstaclesData[i].obstacleRelativePosition;
+                    }
+                }
+
+                // 2. Calcula o delta de tempo desde a ÚLTIMA leitura
+                float timeDelta = Time.timeSinceLevelLoad - obstaclesData[i].timeStamp;
+
+                // 3. Calcula a velocidade relativa CORRETAMENTE
+                Vector3 relativeVelocity;
+                if (timeDelta > 1e-5) // Proteção contra divisão por zero
+                {
+                    // (Posição Relativa Atual - Posição Relativa Anterior) / Tempo Decorrido
+                    relativeVelocity = (deliveredRelativePosition - obstaclesData[i].obstacleRelativePosition) / timeDelta;
+                }
+                else
+                {
+                    // Não há tempo suficiente para um cálculo, assume-se velocidade zero por enquanto
+                    relativeVelocity = Vector3.zero;
+                }
+
+                // 4. Salva os novos dados "base" para o próximo cálculo
+                updatingObstacle.obstacleRelativePosition = deliveredRelativePosition; // Salva a posição entregue como "anterior" para o próximo frame
+                updatingObstacle.timeStamp = Time.timeSinceLevelLoad;              // Salva o tempo atual
+                updatingObstacle.nextUpdateTime = Time.timeSinceLevelLoad + SampleCommunicationDelay(); // Agenda a próxima leitura/cálculo
+                // A partir daqui, o resto da lógica original do método é executado,
+                // mas usando a 'relativeVelocity' que acabamos de calcular.
 
                 // Detect collision
                 // Is the obstacle located within the range +- pi/2 ?
@@ -1828,7 +2174,7 @@ public class droneWithPid : UAV
                 // POT algorithm (VSR)
                 if (collisionAvoidanceApproach == 7)
                 {
-                    Vector3 rm = Vector3.Cross(Vector3.Normalize(-relativeVelocity), 
+                    Vector3 rm = Vector3.Cross(Vector3.Normalize(-relativeVelocity),
                         Vector3.Cross(lineOfSightVector, Vector3.Normalize(-relativeVelocity)));
 
                     double timeToCPA = -Vector3.Dot(lineOfSightVector, -relativeVelocity) /
@@ -1840,15 +2186,13 @@ public class droneWithPid : UAV
                     {
                         if (Vector3.Magnitude(rm) < safetyRadius)
                         {
-                            obstacleData auxObstacleData = obstaclesData[i];
-                            auxObstacleData.myPosition = transform.position;
-                            auxObstacleData.obstacleRelativePosition = transform.position - other.transform.position;
-                            auxObstacleData.timeStamp = Time.timeSinceLevelLoad;
-                            auxObstacleData.willCollide = true;
-                            auxObstacleData.relativeVelocity = relativeVelocity;
-                            auxObstacleData.lineOfSightVector = lineOfSightVector;
-                            auxObstacleData.deadlock = deadlock;
-                            obstaclesData[i] = auxObstacleData;
+                            // [IMPLEMENTACAO ATRASO] Atualiza a struct 'updatingObstacle'
+                            updatingObstacle.myPosition = transform.position;
+                            updatingObstacle.willCollide = true;
+                            updatingObstacle.relativeVelocity = relativeVelocity;
+                            updatingObstacle.lineOfSightVector = lineOfSightVector;
+                            updatingObstacle.deadlock = deadlock;
+                            obstaclesData[i] = updatingObstacle; // Salva a struct modificada de volta na lista
 
                             if (!deviating)
                             {
@@ -1877,8 +2221,16 @@ public class droneWithPid : UAV
                         }
                         else
                         {
-                            collisionDetectionAngle = Math.Acos(Math.Min(Math.Max(range / (lineOfSightVector.magnitude *
-                                relativeVelocity.magnitude), -1.0), 1.0));
+                            // [IMPLEMENTACAO ATRASO] Proteção contra NaN
+                            double denom = lineOfSightVector.magnitude * relativeVelocity.magnitude;
+                            if (denom < 1e-6)
+                            {
+                                collisionDetectionAngle = 0; // Evita NaN
+                            }
+                            else
+                            {
+                                collisionDetectionAngle = Math.Acos(Math.Min(Math.Max(range / denom, -1.0), 1.0));
+                            }
                         }
                         if (obstacleDistance * Math.Sin(collisionDetectionAngle) < safetyRadius /*&& !deviating*/)
                         {
@@ -1887,26 +2239,24 @@ public class droneWithPid : UAV
                             /* Choose a method to reduce or maintain velocity */
                             ReduceVelocityAtPossibleCollision(other);
 
-                            obstacleData auxObstacleData = obstaclesData[i];
-                            auxObstacleData.myPosition = transform.position;
-                            auxObstacleData.obstacleRelativePosition = transform.position - other.transform.position;
-                            auxObstacleData.timeStamp = Time.timeSinceLevelLoad;
-                            auxObstacleData.willCollide = true;
-                            auxObstacleData.relativeVelocity = relativeVelocity;
-                            auxObstacleData.lineOfSightVector = lineOfSightVector;
-                            auxObstacleData.obstacleDistance = obstacleDistance;
-                            auxObstacleData.collisionDetectionAngle = collisionDetectionAngle;
-                            auxObstacleData.deadlock = deadlock;
+                            // [IMPLEMENTACAO ATRASO] Atualiza a struct 'updatingObstacle'
+                            updatingObstacle.myPosition = transform.position;
+                            updatingObstacle.willCollide = true;
+                            updatingObstacle.relativeVelocity = relativeVelocity;
+                            updatingObstacle.lineOfSightVector = lineOfSightVector;
+                            updatingObstacle.obstacleDistance = obstacleDistance;
+                            updatingObstacle.collisionDetectionAngle = collisionDetectionAngle;
+                            updatingObstacle.deadlock = deadlock;
                             if (obstacleDistance < safetyRadius)
                             {
-                                auxObstacleData.positiveBeta = Math.PI;
+                                updatingObstacle.positiveBeta = Math.PI;
                             }
                             else
                             {
-                                auxObstacleData.positiveBeta = Math.Asin(Math.Min(Math.Max(safetyRadius / obstacleDistance, -1.0),
+                                updatingObstacle.positiveBeta = Math.Asin(Math.Min(Math.Max(safetyRadius / obstacleDistance, -1.0),
                                     1.0));
                             }
-                            obstaclesData[i] = auxObstacleData;
+                            obstaclesData[i] = updatingObstacle; // Salva a struct modificada de volta na lista
 
                             if (!deviating)
                             {
@@ -1916,32 +2266,28 @@ public class droneWithPid : UAV
                         }
                         else
                         {
-                            obstacleData auxObstacleData = obstaclesData[i];
-                            auxObstacleData.myPosition = transform.position;
-                            auxObstacleData.obstacleRelativePosition = transform.position - other.transform.position;
-                            auxObstacleData.timeStamp = Time.timeSinceLevelLoad;
-                            auxObstacleData.willCollide = false;
-                            auxObstacleData.relativeVelocity = relativeVelocity;
-                            auxObstacleData.lineOfSightVector = lineOfSightVector;
-                            auxObstacleData.obstacleDistance = obstacleDistance;
-                            auxObstacleData.collisionDetectionAngle = collisionDetectionAngle;
-                            auxObstacleData.deadlock = deadlock;
-                            obstaclesData[i] = auxObstacleData;
+                            // [IMPLEMENTACAO ATRASO] Atualiza a struct 'updatingObstacle'
+                            updatingObstacle.myPosition = transform.position;
+                            updatingObstacle.willCollide = false;
+                            updatingObstacle.relativeVelocity = relativeVelocity;
+                            updatingObstacle.lineOfSightVector = lineOfSightVector;
+                            updatingObstacle.obstacleDistance = obstacleDistance;
+                            updatingObstacle.collisionDetectionAngle = collisionDetectionAngle;
+                            updatingObstacle.deadlock = deadlock;
+                            obstaclesData[i] = updatingObstacle; // Salva a struct modificada de volta na lista
                         }
                     }
                     else
                     {
-                        obstacleData auxObstacleData = obstaclesData[i];
-                        auxObstacleData.myPosition = transform.position;
-                        auxObstacleData.obstacleRelativePosition = transform.position - other.transform.position;
-                        auxObstacleData.timeStamp = Time.timeSinceLevelLoad;
+                        // [IMPLEMENTACAO ATRASO] Atualiza a struct 'updatingObstacle'
+                        updatingObstacle.myPosition = transform.position;
                         //auxObstacleData.willCollide = false;
-                        auxObstacleData.relativeVelocity = relativeVelocity;
-                        auxObstacleData.lineOfSightVector = lineOfSightVector;
-                        auxObstacleData.obstacleDistance = 0;
-                        auxObstacleData.collisionDetectionAngle = 0;
-                        auxObstacleData.positiveBeta = 0;
-                        obstaclesData[i] = auxObstacleData;
+                        updatingObstacle.relativeVelocity = relativeVelocity;
+                        updatingObstacle.lineOfSightVector = lineOfSightVector;
+                        updatingObstacle.obstacleDistance = 0;
+                        updatingObstacle.collisionDetectionAngle = 0;
+                        updatingObstacle.positiveBeta = 0;
+                        obstaclesData[i] = updatingObstacle; // Salva a struct modificada de volta na lista
                     }
                     break;
                 }
@@ -2012,8 +2358,11 @@ public class droneWithPid : UAV
                 // Check if obstaclesData is empty, which means that OnTriggerEnter was not called or appropriate code was not executed
                 if (obstaclesData.Count == 0)
                 {
+                    // [IMPLEMENTACAO ATRASO]
+                    // Se o OnTriggerEnter falhou ou o drone entrou "no meio", popular os dados.
                     PopulateObstaclesData(other);
-                } else
+                }
+                else
                 {
                     // If obstaclesData is not empty, check if there is data for "other"
                     bool isOtherPresentInObstaclesData = false;
@@ -2027,31 +2376,40 @@ public class droneWithPid : UAV
                     }
                     if (isOtherPresentInObstaclesData == false)
                     {
+                        // [IMPLEMENTACAO ATRASO]
+                        // Drone detectado, mas não está na lista. Popular os dados.
                         PopulateObstaclesData(other);
                     }
 
                     // Detect collision and detour: Calculate or update relative velocity, the possibility of collision, and detour in the case of collision
+                    // [IMPLEMENTACAO ATRASO]
+                    // Esta função agora contém a lógica de "espera" (delay).
                     DetectCollisionAndDetour(otherDrone, other);
                     // End of drone-independent actions
 
                     if (deviating)
                     {
                         int sigmaIndex = ChooseSigma();
-                        Vector3 projection = Vector3.Project(obstaclesData[sigmaIndex].lineOfSightVector,
-                            -obstaclesData[sigmaIndex].relativeVelocity);
-                        /*projection = obstacleDistance * relativeVelocity.magnitude * (float)Math.Cos(collisionDetectionAngle) /
-                            Vector3.SqrMagnitude(relativeVelocity) * relativeVelocity;*/
-                        if (projection.magnitude < 0.12f)
+                        // [IMPLEMENTACAO ATRASO]
+                        // Pequena proteção no caso de 'obstaclesData' estar fora de sincronia ou 'sigmaIndex' ser inválido
+                        if (sigmaIndex >= 0 && sigmaIndex < obstaclesData.Count)
                         {
-                            target = transform.position;
-                            deviating = false;
+                            Vector3 projection = Vector3.Project(obstaclesData[sigmaIndex].lineOfSightVector,
+                                -obstaclesData[sigmaIndex].relativeVelocity);
+                            /*projection = obstacleDistance * relativeVelocity.magnitude * (float)Math.Cos(collisionDetectionAngle) /
+                                Vector3.SqrMagnitude(relativeVelocity) * relativeVelocity;*/
+                            if (projection.magnitude < 0.12f)
+                            {
+                                target = transform.position;
+                                deviating = false;
 
-                            speed = initialSpeed;
+                                speed = initialSpeed;
 
-                            // measure deviation condition in the case of collision
-                            deviationStateAtCollision = 2;
+                                // measure deviation condition in the case of collision
+                                deviationStateAtCollision = 2;
 
-                            UpdateTripStateAndStateTransitionsForDetourTermination();
+                                UpdateTripStateAndStateTransitionsForDetourTermination();
+                            }
                         }
                     }
                 }
@@ -2183,6 +2541,9 @@ public class droneWithPid : UAV
             droneWithPid otherDrone = other.gameObject.GetComponent<droneWithPid>();
 
             // Disconsider drone/obstacle that exited the drone detection radius
+            // [IMPLEMENTACAO ATRASO]
+            // A função DisconsiderExittingObject já remove da lista 'obstaclesData'
+            // Isso garante que o drone para de processar um obstáculo que saiu do alcance.
             DisconsiderExittingObject(otherUAV, otherDrone, other);
 
             // to save a file with the detected drones in the case of collision
@@ -2243,7 +2604,7 @@ public class droneWithPid : UAV
             }
             else if (!deliveryLanding)
             {
-                generalDroneData = generalDroneData + "," + takeoffTime.ToString() + "," + outwardJourneyTime.ToString() + "," + deliveryLandingTime.ToString() 
+                generalDroneData = generalDroneData + "," + takeoffTime.ToString() + "," + outwardJourneyTime.ToString() + "," + deliveryLandingTime.ToString()
                     + ",,,";
             }
             else if (!outwardJourney)
@@ -2253,7 +2614,8 @@ public class droneWithPid : UAV
             else if (!takeoff)
             {
                 generalDroneData = generalDroneData + "," + takeoffTime.ToString() + ",,,,,";
-            } else
+            }
+            else
             {
                 generalDroneData = generalDroneData + ",,,,,,";
             }
@@ -2273,11 +2635,12 @@ public class droneWithPid : UAV
                 }
 
                 // create a csv to write all the drone general data, whether it collided or not
-                generalDroneData = generalDroneData + "," + totalNumberOfDeviations.ToString() + "," + 
-                    takeoffNumberOfDeviations.ToString() + "," + outwardJourneyNumberOfDeviations.ToString() + "," + deliveryNumberOfDeviations.ToString() + "," 
-                    + returnTripNumberOfDeviations.ToString() + "," + landingNumberOfDeviations.ToString() + "," + meanNumberOfDeviations.ToString() + "," + 
+                generalDroneData = generalDroneData + "," + totalNumberOfDeviations.ToString() + "," +
+                    takeoffNumberOfDeviations.ToString() + "," + outwardJourneyNumberOfDeviations.ToString() + "," + deliveryNumberOfDeviations.ToString() + ","
+                    + returnTripNumberOfDeviations.ToString() + "," + landingNumberOfDeviations.ToString() + "," + meanNumberOfDeviations.ToString() + "," +
                     minimumAchievedAltitude.ToString() + "," + maximumAchievedAltitude.ToString() + "," + percentageOfFlightOutOfControlVolume.ToString();
-            } else
+            }
+            else
             {
                 // create a csv to write all the drone general data, whether it collided or not
                 generalDroneData = generalDroneData + ",,,,,,,," + minimumAchievedAltitude.ToString() + "," + maximumAchievedAltitude.ToString() + "," +

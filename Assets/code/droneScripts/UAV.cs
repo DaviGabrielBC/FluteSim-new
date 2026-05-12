@@ -1,9 +1,6 @@
-using System.Collections;
 using System.Collections.Generic;
-using UnityEngine;
-using UnityEngine.UI;
-
 using System.IO;
+using UnityEngine;
 
 public class UAV : MonoBehaviour
 {
@@ -54,7 +51,7 @@ public class UAV : MonoBehaviour
             //     Debug.Log("no new commd");
         }
         else lastFetchedCmd = cmdList[currentCmdIndex];
-        currentCmdIndex++;        
+        currentCmdIndex++;
         return lastFetchedCmd;
     }
     public void Start()

@@ -1,11 +1,9 @@
-using System.Collections;
+﻿using System;
 using System.Collections.Generic;
-using UnityEngine;
-using System.Xml.Serialization;
-using System;
 using System.IO;
-using UnityEngine.SceneManagement;
 using System.Threading;
+using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// This script is called by emptyPlane scene and after simTime period calls the test scene so that next case is loaded
@@ -103,7 +101,7 @@ public class SimulationManager : MonoBehaviour
             station.AddComponent<Stat_C2_2pads>();
             stationsList.Add(station);
         }
-   
+
     }
 
     public void increaseNumberOfSuccessfulDrones()
@@ -247,7 +245,8 @@ public class SimulationManager : MonoBehaviour
                 {
                     // Geometric strategy proposal (GeoDrone): choose a random value between half and maximum drone velocity
                     speed = UnityEngine.Random.Range(droneMaxInitialSpeed / 2, droneMaxInitialSpeed);
-                } else
+                }
+                else
                 {
                     // Literature geometric strategy (formation flight): does not vary velocity between drones
                     speed = droneMaxInitialSpeed;
@@ -330,7 +329,7 @@ public class SimulationManager : MonoBehaviour
                 }
             }
             numberOfSpawnedDrones++;
-            droneSpawnTimer.Duration = - (float)Math.Log(1 - UnityEngine.Random.Range(0f, 1f)) / averageArrivalRate; //10; // 0.01f;
+            droneSpawnTimer.Duration = -(float)Math.Log(1 - UnityEngine.Random.Range(0f, 1f)) / averageArrivalRate; //10; // 0.01f;
             if (numberOfSpawnedDrones < numberOfDrones)
                 droneSpawnTimer.Run();
 
@@ -535,7 +534,15 @@ public class SimulationManager : MonoBehaviour
         // If you multiply fixedDeltaTime in relation to timeScale, you will perform fewer simulation steps per second
         //Time.fixedDeltaTime = 0.02f * Time.timeScale;
         // Here you perform more simulation steps per second
+
+
+        // linha original abaixo
         Time.fixedDeltaTime = 0.02f / Time.timeScale;
+        //Time.fixedDeltaTime = 0.003f / Time.timeScale; //1ms
+        //Time.fixedDeltaTime = 0.0015f / Time.timeScale; //0.5ms
+        //Time.fixedDeltaTime = 0.0009f / Time.timeScale; //0.3ms
+        //Time.fixedDeltaTime = 0.0001f / Time.timeScale; //0.1ms
+
 
         // Set the target framerate
         //QualitySettings.vSyncCount = 0;
@@ -580,7 +587,7 @@ public class SimulationManager : MonoBehaviour
 
         // create a file to write the number of drones at each time step in file summary
         executionNumber = PlayerPrefs.GetInt("executionNumber");
-        string summrayFilePath = PlayerPrefs.GetString("successfulDroneNumberDirectory") + "/" + "summary" + "-" + 
+        string summrayFilePath = PlayerPrefs.GetString("successfulDroneNumberDirectory") + "/" + "summary" + "-" +
             PlayerPrefs.GetInt("executionNumber") + ".txt";
         summaryStream = File.Open(summrayFilePath, FileMode.OpenOrCreate);
         summaryStremWrite = new StreamWriter(summaryStream);
@@ -663,74 +670,98 @@ public class SimulationManager : MonoBehaviour
     {
         for (int i = 0; i < 38; i++)
         {
-            if (i >= 1 && i <= 3 && (numberOfDronesThatTransittedToState[1] + numberOfDronesThatTransittedToState[2] + 
+            if (i >= 1 && i <= 3 && (numberOfDronesThatTransittedToState[1] + numberOfDronesThatTransittedToState[2] +
                 numberOfDronesThatTransittedToState[3]) != 0)
             {
-                probabilityOfDronesTransitToState[i] = (double) numberOfDronesThatTransittedToState[i] / 
+                probabilityOfDronesTransitToState[i] = (double)numberOfDronesThatTransittedToState[i] /
                     (numberOfDronesThatTransittedToState[1] + numberOfDronesThatTransittedToState[2] + numberOfDronesThatTransittedToState[3]);
-            } else if (i >= 4 && i <= 9 && (numberOfDronesThatTransittedToState[4] + numberOfDronesThatTransittedToState[5] + 
-                numberOfDronesThatTransittedToState[6] + numberOfDronesThatTransittedToState[7] + numberOfDronesThatTransittedToState[8] + 
+            }
+            else if (i >= 4 && i <= 9 && (numberOfDronesThatTransittedToState[4] + numberOfDronesThatTransittedToState[5] +
+                numberOfDronesThatTransittedToState[6] + numberOfDronesThatTransittedToState[7] + numberOfDronesThatTransittedToState[8] +
                 numberOfDronesThatTransittedToState[9]) != 0)
             {
-                probabilityOfDronesTransitToState[i] = (double) numberOfDronesThatTransittedToState[i] / 
-                    (numberOfDronesThatTransittedToState[4] + numberOfDronesThatTransittedToState[5] + numberOfDronesThatTransittedToState[6] + 
+                probabilityOfDronesTransitToState[i] = (double)numberOfDronesThatTransittedToState[i] /
+                    (numberOfDronesThatTransittedToState[4] + numberOfDronesThatTransittedToState[5] + numberOfDronesThatTransittedToState[6] +
                     numberOfDronesThatTransittedToState[7] + numberOfDronesThatTransittedToState[8] + numberOfDronesThatTransittedToState[9]);
-            } else if (i >= 10 && i <= 12 && (numberOfDronesThatTransittedToState[10] + numberOfDronesThatTransittedToState[11] + 
+            }
+            else if (i >= 10 && i <= 12 && (numberOfDronesThatTransittedToState[10] + numberOfDronesThatTransittedToState[11] +
                 numberOfDronesThatTransittedToState[12]) != 0)
             {
-                probabilityOfDronesTransitToState[i] = (double) numberOfDronesThatTransittedToState[i] / 
+                probabilityOfDronesTransitToState[i] = (double)numberOfDronesThatTransittedToState[i] /
                     (numberOfDronesThatTransittedToState[10] + numberOfDronesThatTransittedToState[11] + numberOfDronesThatTransittedToState[12]);
-            } else if (i >= 13 && i <= 15 && (numberOfDronesThatTransittedToState[13] + numberOfDronesThatTransittedToState[14] + 
+            }
+            else if (i >= 13 && i <= 15 && (numberOfDronesThatTransittedToState[13] + numberOfDronesThatTransittedToState[14] +
                 numberOfDronesThatTransittedToState[15]) != 0)
             {
-                probabilityOfDronesTransitToState[i] = (double) numberOfDronesThatTransittedToState[i] / 
+                probabilityOfDronesTransitToState[i] = (double)numberOfDronesThatTransittedToState[i] /
                     (numberOfDronesThatTransittedToState[13] + numberOfDronesThatTransittedToState[14] + numberOfDronesThatTransittedToState[15]);
-            } else if (i >= 16 && i <= 18 && (numberOfDronesThatTransittedToState[16] + numberOfDronesThatTransittedToState[17] + 
+            }
+            else if (i >= 16 && i <= 18 && (numberOfDronesThatTransittedToState[16] + numberOfDronesThatTransittedToState[17] +
                 numberOfDronesThatTransittedToState[18]) != 0)
             {
-                probabilityOfDronesTransitToState[i] = (double) numberOfDronesThatTransittedToState[i] / 
+                probabilityOfDronesTransitToState[i] = (double)numberOfDronesThatTransittedToState[i] /
                     (numberOfDronesThatTransittedToState[16] + numberOfDronesThatTransittedToState[17] + numberOfDronesThatTransittedToState[18]);
-            } else if (i == 19 && numberOfDronesThatTransittedToState[19] != 0)
+            }
+            else if (i == 19 && numberOfDronesThatTransittedToState[19] != 0)
             {
-                probabilityOfDronesTransitToState[i] = (double) numberOfDronesThatTransittedToState[i] / numberOfDronesThatTransittedToState[19];
-            } else if (i >= 20 && i <= 22 && (numberOfDronesThatTransittedToState[20] + numberOfDronesThatTransittedToState[21] + 
+                probabilityOfDronesTransitToState[i] = (double)numberOfDronesThatTransittedToState[i] / numberOfDronesThatTransittedToState[19];
+            }
+            else if (i >= 20 && i <= 22 && (numberOfDronesThatTransittedToState[20] + numberOfDronesThatTransittedToState[21] +
                 numberOfDronesThatTransittedToState[22]) != 0)
             {
-                probabilityOfDronesTransitToState[i] = (double) numberOfDronesThatTransittedToState[i] / 
+                probabilityOfDronesTransitToState[i] = (double)numberOfDronesThatTransittedToState[i] /
                     (numberOfDronesThatTransittedToState[20] + numberOfDronesThatTransittedToState[21] + numberOfDronesThatTransittedToState[22]);
-            } else if (i >= 23 && i <= 28 && (numberOfDronesThatTransittedToState[23] + numberOfDronesThatTransittedToState[24] + 
-                numberOfDronesThatTransittedToState[25] + numberOfDronesThatTransittedToState[26] + numberOfDronesThatTransittedToState[27] + 
+            }
+            else if (i >= 23 && i <= 28 && (numberOfDronesThatTransittedToState[23] + numberOfDronesThatTransittedToState[24] +
+                numberOfDronesThatTransittedToState[25] + numberOfDronesThatTransittedToState[26] + numberOfDronesThatTransittedToState[27] +
                 numberOfDronesThatTransittedToState[28]) != 0)
             {
-                probabilityOfDronesTransitToState[i] = (double) numberOfDronesThatTransittedToState[i] / 
-                    (numberOfDronesThatTransittedToState[23] + numberOfDronesThatTransittedToState[24] + numberOfDronesThatTransittedToState[25] + 
+                probabilityOfDronesTransitToState[i] = (double)numberOfDronesThatTransittedToState[i] /
+                    (numberOfDronesThatTransittedToState[23] + numberOfDronesThatTransittedToState[24] + numberOfDronesThatTransittedToState[25] +
                     numberOfDronesThatTransittedToState[26] + numberOfDronesThatTransittedToState[27] + numberOfDronesThatTransittedToState[28]);
-            } else if (i >= 29 && i <= 31 && (numberOfDronesThatTransittedToState[29] + numberOfDronesThatTransittedToState[30] + 
+            }
+            else if (i >= 29 && i <= 31 && (numberOfDronesThatTransittedToState[29] + numberOfDronesThatTransittedToState[30] +
                 numberOfDronesThatTransittedToState[31]) != 0)
             {
-                probabilityOfDronesTransitToState[i] = (double) numberOfDronesThatTransittedToState[i] / 
+                probabilityOfDronesTransitToState[i] = (double)numberOfDronesThatTransittedToState[i] /
                     (numberOfDronesThatTransittedToState[29] + numberOfDronesThatTransittedToState[30] + numberOfDronesThatTransittedToState[31]);
-            } else if (i >= 32 && i <= 34 && (numberOfDronesThatTransittedToState[32] + numberOfDronesThatTransittedToState[33] + 
+            }
+            else if (i >= 32 && i <= 34 && (numberOfDronesThatTransittedToState[32] + numberOfDronesThatTransittedToState[33] +
                 numberOfDronesThatTransittedToState[34]) != 0)
             {
-                probabilityOfDronesTransitToState[i] = (double) numberOfDronesThatTransittedToState[i] / 
+                probabilityOfDronesTransitToState[i] = (double)numberOfDronesThatTransittedToState[i] /
                     (numberOfDronesThatTransittedToState[32] + numberOfDronesThatTransittedToState[33] + numberOfDronesThatTransittedToState[34]);
-            } else if (i >= 35 && i <= 37 && (numberOfDronesThatTransittedToState[35] + numberOfDronesThatTransittedToState[36] + 
+            }
+            else if (i >= 35 && i <= 37 && (numberOfDronesThatTransittedToState[35] + numberOfDronesThatTransittedToState[36] +
                 numberOfDronesThatTransittedToState[37]) != 0)
             {
-                probabilityOfDronesTransitToState[i] = (double) numberOfDronesThatTransittedToState[i] / 
+                probabilityOfDronesTransitToState[i] = (double)numberOfDronesThatTransittedToState[i] /
                     (numberOfDronesThatTransittedToState[35] + numberOfDronesThatTransittedToState[36] + numberOfDronesThatTransittedToState[37]);
-            } else if (i == 0 && numberOfDronesThatTransittedToState[0] != 0)
+            }
+            else if (i == 0 && numberOfDronesThatTransittedToState[0] != 0)
             {
-                probabilityOfDronesTransitToState[i] = (double) numberOfDronesThatTransittedToState[i] / numberOfDronesThatTransittedToState[0];
+                probabilityOfDronesTransitToState[i] = (double)numberOfDronesThatTransittedToState[i] / numberOfDronesThatTransittedToState[0];
             }
         }
     }
+
+    //variáveis para medir o passo da simulação
+    private float previousTime;
+    private float deltaTimeMeasured;
+
+
     private void FixedUpdate()
     {
+
+        //Medição de Tempo
+        //float currentTime = Time.timeSinceLevelLoad;
+        //deltaTimeMeasured = currentTime - previousTime;
+        //Debug.Log($"Passo de tempo medido: {deltaTimeMeasured * 1000} ms");
+        //previousTime = currentTime;
+
         if (droneSpawnTimer.Finished)
         {
-            if(PlayerPrefs.GetInt("numberOfStationsScenario") > 0)
+            if (PlayerPrefs.GetInt("numberOfStationsScenario") > 0)
             {
                 spawnDroneDrems();
             }
@@ -755,7 +786,8 @@ public class SimulationManager : MonoBehaviour
                 if (numberOfCollisionsPerInterval.Count == 0)
                 {
                     numberOfCollisionsPerInterval.Add(totalNumberOfCollisions);
-                } else
+                }
+                else
                 {
                     numberOfCollisionsPerInterval.Add(totalNumberOfCollisions -
                         accumulatedNumberOfCollisionsPerInterval[accumulatedNumberOfCollisionsPerInterval.Count - 2]);
@@ -864,6 +896,12 @@ public class SimulationManager : MonoBehaviour
                 //Application.LoadLevel("test"); (deprecated)
             }
         }
+
+        // segunda medicao--ver se esta ok?
+        //medicaoDois = Time.timeSinceLevelLoad;
+        //Debug.Log("Medição 2: " + medicaoDois);
+        //Debug.Log("Tempo percorrido: " + (medicaoUm + medicaoDois));
+
     }
     private void OnDestroy()
     {
