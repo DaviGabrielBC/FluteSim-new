@@ -1,11 +1,15 @@
+using System.Collections;
 using System.Collections.Generic;
-using System.Globalization;
-using System.IO;
 using UnityEngine;
+using System.IO;
+using System.Xml.Serialization;
+using System;
 using UnityEngine.SceneManagement;
+using System.Globalization;
 
 // to use with command line
 #if UNITY_EDITOR
+using UnityEditor.SceneManagement;
 #endif
 
 namespace teste
@@ -26,8 +30,8 @@ namespace teste
         int numberOfMoveCmds = 1;
         List<Vector3> currentStartLocations;
         int numberOfDronesIndex;
-        float[] averageArrivalRate = { /*2/ 114.5824f, 5/ 114.5824f, 10/ 114.5824f, 2/60f, 4/60f,*/ 6 / 60f, 12 / 60f }; // based on the average total travel time of DoNothing
-        int[] droneNumbers = { 2000, 2000 }; //{ 2, 5, 10, 20, 50, 100, 200 /*100, 2, 5, 10, 20, 50, 100 /*, 100, 100, 200, 200 /*500*/ }; //{1, 10, 100, 200};
+        float[] averageArrivalRate = { /*2/ 114.5824f, 5/ 114.5824f, 10/ 114.5824f, 2/60f, 4/60f,*/ 12/60f }; // based on the average total travel time of DoNothing
+        int[] droneNumbers = { 2000 }; //{ 2, 5, 10, 20, 50, 100, 200 /*100, 2, 5, 10, 20, 50, 100 /*, 100, 100, 200, 200 /*500*/ }; //{1, 10, 100, 200};
         int numberOfCases = 1;
         int rangexz = 450, rangey = 1;
         int numberOfExecutions = 30;
@@ -36,29 +40,6 @@ namespace teste
         /* Collision avoidance approach: 0 - DoNothing, 1 - Random detour, 2 - Rightward detour, 3 - Seo et al. / SeoKimKimTsourdos, 
          * 4 - SingleDrone, 5 - MultiDrone, 6 - GeoDrone / SpeedDrone, 7 - Vector Sharing Resolution (VSR) - ParkOhTahk (POT) */
         int collisionAvoidanceApproach = 4;
-
-        /* Adaptive multialgorithm configuration (for each simulation):
-         * Base avoidance approach: this is configured by collisionAvoidanceApproach above.
-         * Conservative avoidance approach: fallback strategy used when measured latency exceeds threshold.
-         * Adaptive latency threshold (ms): trigger to switch from base to conservative strategy.
-         * returnAvoidanceApproach:
-         *   true  - if latency goes back below threshold, return to base strategy.
-         *   false - once switched to conservative, keep conservative until end of simulation.
-         */
-        int conservativeAvoidanceApproach = 7; // Example: 4 = SingleDrone
-        float adaptiveLatencyThresholdMs = 60.0f;
-        bool returnAvoidanceApproach = true;
-
-        /* Communication profile (1-8):
-         * 1 - 5G SA Urbano denso (8-35 ms, Gaussian sigma 3 ms, sem burst, sem reordenação)
-         * 2 - Wi-Fi 5/6 carregado (15-70 ms, Gaussian sigma 10 ms, com burst, sem reordenação)
-         * 3 - 5G NSA Urbano denso (20-70 ms, Gaussian sigma 5 ms, sem burst, sem reordenação)
-         * 4 - 4G/LTE Suburbano (45-160 ms, Gaussian sigma 15 ms, sem burst, com reordenação)
-         * 5 - Mesh/Ad-hoc (60-250 ms, Pareto shape 2.5, sem burst, com reordenação)
-         * 6 - Fixed 500 ms
-         * 7 - Satélite GEO (550-800 ms, Gaussian sigma 5 ms, sem burst, sem reordenação)
-         * 8 - Fixed 1000 ms */
-        int communicationProfile = 8;
 
         /* Number Of Stations Scenario : 0 - Default Scenario, with 100 dronepads distributed along the delivery area
                                          1 - With 1 DREMS controlled base station, in (0, 1, -700) 
@@ -117,76 +98,76 @@ namespace teste
                 {
                     /*point = new Vector3(UnityEngine.Random.Range(-startRangexz, startRangexz), 1,
                         UnityEngine.Random.Range(-startRangexz, startRangexz));*/
-            /*canAdd = true;
-            trys++;
-            for (int j = 0; j < currentStartLocations.Count; j++)
-            {
-                if ((currentStartLocations[j] - point).magnitude < droneRaduis * 2)
+                    /*canAdd = true;
+                    trys++;
+                    for (int j = 0; j < currentStartLocations.Count; j++)
+                    {
+                        if ((currentStartLocations[j] - point).magnitude < droneRaduis * 2)
+                        {
+                            canAdd = false;
+                            break;
+                        }
+                    }
+                    if (trys >= maxNumberOfTrys)
+                    {
+                        Debug.Log("satruation");
+                        break;
+                    }
+
+
+                }
+                if (canAdd)
                 {
-                    canAdd = false;
-                    break;
+                    currentStartLocations.Add(point);
+                    //	Debug.Log (point);
                 }
             }
-            if (trys >= maxNumberOfTrys)
+
+            //Debug.Log("points Gnareted");
+            List<objectState> stateList = new List<objectState>();
+            int count = 0;
+
+            foreach (var x in currentStartLocations)
             {
-                Debug.Log("satruation");
-                break;
-            }
 
+                Dictionary<string, string> uavData = new Dictionary<string, string>();
+                uavData["weight"] = "4";
+                int numberOfCmds = numberOfMoveCmds + 9;
+                string[] cmdList = new string[numberOfCmds];
+                //cmdList[0] = "wait s" + (Math.Abs(x.x) * 5); //(takeoffs at different times)
+                cmdList[0] = "powerON";
+                cmdList[1] = "setSpeed 7";
+                // take off
+                int takeOffHeight = UnityEngine.Random.Range(minimumFlightHeight, minimumFlightHeight + rangey);
+                cmdList[2] = "move x" + x.x + " y" + (x.y + takeOffHeight) + " z" + x.z;
+                //cmdList[3] = "move " + " y" + (10) + " r";
+                // go to one or more destinations
+                for (int k = 3; k < 3 + numberOfMoveCmds; k++)
+                {
+                    Vector3 endLocation = new Vector3(UnityEngine.Random.Range(-rangexz, rangexz), x.y + takeOffHeight,
+                        UnityEngine.Random.Range(-rangexz, rangexz)); // getRandomVector();
+                    cmdList[k] = "move  x" + endLocation.x.ToString() + "  y" + endLocation.y.ToString() + " z" + endLocation.z.ToString();
 
-        }
-        if (canAdd)
-        {
-            currentStartLocations.Add(point);
-            //	Debug.Log (point);
-        }
-    }
+                }
+                // land, wait for some time to deliver parcel, and takeoff again
+                cmdList[3 + numberOfMoveCmds] = "move y" + 1 + "r";
+                cmdList[4 + numberOfMoveCmds] = "wait s10";
+                cmdList[5 + numberOfMoveCmds] = "move y" + (1 + takeOffHeight) + "r";
+                // go back to start location, land, and power off
+                cmdList[6 + numberOfMoveCmds] = "move x" + x.x + " y" + (x.y + takeOffHeight) + " z" + x.z;
+                cmdList[7 + numberOfMoveCmds] = "move x" + x.x + " y" + (1) + " z" + x.z;
+                cmdList[8 + numberOfMoveCmds] = "powerOFF";
 
-    //Debug.Log("points Gnareted");
-    List<objectState> stateList = new List<objectState>();
-    int count = 0;
+                uavObjectState state = new uavObjectState("drone " + count.ToString(), "basicDrone");
+                state.position = x;
+                state.uavData = uavObjectState.makeListFromDictionary(uavData);
+                state.cmdList = cmdList;
 
-    foreach (var x in currentStartLocations)
-    {
+                stateList.Add(state);
 
-        Dictionary<string, string> uavData = new Dictionary<string, string>();
-        uavData["weight"] = "4";
-        int numberOfCmds = numberOfMoveCmds + 9;
-        string[] cmdList = new string[numberOfCmds];
-        //cmdList[0] = "wait s" + (Math.Abs(x.x) * 5); //(takeoffs at different times)
-        cmdList[0] = "powerON";
-        cmdList[1] = "setSpeed 7";
-        // take off
-        int takeOffHeight = UnityEngine.Random.Range(minimumFlightHeight, minimumFlightHeight + rangey);
-        cmdList[2] = "move x" + x.x + " y" + (x.y + takeOffHeight) + " z" + x.z;
-        //cmdList[3] = "move " + " y" + (10) + " r";
-        // go to one or more destinations
-        for (int k = 3; k < 3 + numberOfMoveCmds; k++)
-        {
-            Vector3 endLocation = new Vector3(UnityEngine.Random.Range(-rangexz, rangexz), x.y + takeOffHeight,
-                UnityEngine.Random.Range(-rangexz, rangexz)); // getRandomVector();
-            cmdList[k] = "move  x" + endLocation.x.ToString() + "  y" + endLocation.y.ToString() + " z" + endLocation.z.ToString();
-
-        }
-        // land, wait for some time to deliver parcel, and takeoff again
-        cmdList[3 + numberOfMoveCmds] = "move y" + 1 + "r";
-        cmdList[4 + numberOfMoveCmds] = "wait s10";
-        cmdList[5 + numberOfMoveCmds] = "move y" + (1 + takeOffHeight) + "r";
-        // go back to start location, land, and power off
-        cmdList[6 + numberOfMoveCmds] = "move x" + x.x + " y" + (x.y + takeOffHeight) + " z" + x.z;
-        cmdList[7 + numberOfMoveCmds] = "move x" + x.x + " y" + (1) + " z" + x.z;
-        cmdList[8 + numberOfMoveCmds] = "powerOFF";
-
-        uavObjectState state = new uavObjectState("drone " + count.ToString(), "basicDrone");
-        state.position = x;
-        state.uavData = uavObjectState.makeListFromDictionary(uavData);
-        state.cmdList = cmdList;
-
-        stateList.Add(state);
-
-        count++;
-    }*/
-            string prepath = "SimulationResults/" + droneNumbers[numberOfDronesIndex] + "-" +
+                count++;
+            }*/
+            string prepath = "SimulationResults/" + droneNumbers[numberOfDronesIndex] + "-" + 
                 numberOfDronesIndex / (numberOfExecutions * numberOfCases) + "/" +
                 droneNumbers[numberOfDronesIndex] + "-" + (numberOfDronesIndex % numberOfExecutions);
             string path = prepath + "/conf.xml";
@@ -272,129 +253,13 @@ namespace teste
                 PlayerPrefs.SetInt("minimumFlightHeight", minimumFlightHeight);
                 PlayerPrefs.SetInt("numberOfExecutions", numberOfExecutions);
                 PlayerPrefs.SetInt("numberOfCases", numberOfCases);
-                // Base strategy used by adaptive controller.
                 PlayerPrefs.SetInt("collisionAvoidanceApproach", collisionAvoidanceApproach);
-                PlayerPrefs.SetInt("adaptiveConservativeAvoidanceApproach", conservativeAvoidanceApproach);
-                PlayerPrefs.SetFloat("adaptiveLatencyThresholdMs", adaptiveLatencyThresholdMs);
-                PlayerPrefs.SetInt("returnAvoidanceApproach", returnAvoidanceApproach ? 1 : 0);
                 PlayerPrefs.SetFloat("droneMaxInitialSpeed", droneMaxInitialSpeed);
                 PlayerPrefs.SetFloat("averageArrivalRate", averageArrivalRate[numberOfDronesIndex]);
                 PlayerPrefs.SetInt("maximumStableTime", maximumStableTime);
                 PlayerPrefs.SetInt("minimumStableTime", minimumStableTime);
                 PlayerPrefs.SetInt("executionNumber", numberOfDronesIndex % numberOfExecutions);
                 PlayerPrefs.SetInt("numberOfStationsScenario", numberOfStationsScenario);
-
-                // Network/jitter configuration by explicit communication profile
-                float profileCommunicationDelayMin = 0.008f;
-                float profileCommunicationDelayMax = 0.035f;
-                int profileLatencyJitterEnabled = 1;
-                string profileLatencyJitterDistribution = "Gaussian";
-                float profileLatencyJitterSigmaMs = 3.0f;
-                float profileLatencyJitterParetoShape = 2.5f;
-                int profileLatencyBurstModeEnabled = 0;
-                int profileLatencyPacketReorderingEnabled = 0;
-
-                switch (communicationProfile)
-                {
-                    case 1: // 5G SA Urbano denso
-                        profileCommunicationDelayMin = 0.008f;
-                        profileCommunicationDelayMax = 0.035f;
-                        profileLatencyJitterEnabled = 1;
-                        profileLatencyJitterDistribution = "Gaussian";
-                        profileLatencyJitterSigmaMs = 3.0f;
-                        profileLatencyBurstModeEnabled = 0;
-                        profileLatencyPacketReorderingEnabled = 0;
-                        break;
-
-                    case 2: // Wi-Fi 5/6 carregado
-                        profileCommunicationDelayMin = 0.015f;
-                        profileCommunicationDelayMax = 0.070f;
-                        profileLatencyJitterEnabled = 1;
-                        profileLatencyJitterDistribution = "Gaussian";
-                        profileLatencyJitterSigmaMs = 10.0f;
-                        profileLatencyBurstModeEnabled = 1;
-                        profileLatencyPacketReorderingEnabled = 0;
-                        break;
-
-                    case 3: // 5G NSA Urbano denso
-                        profileCommunicationDelayMin = 0.020f;
-                        profileCommunicationDelayMax = 0.070f;
-                        profileLatencyJitterEnabled = 1;
-                        profileLatencyJitterDistribution = "Gaussian";
-                        profileLatencyJitterSigmaMs = 5.0f;
-                        profileLatencyBurstModeEnabled = 0;
-                        profileLatencyPacketReorderingEnabled = 0;
-                        break;
-
-                    case 4: // 4G/LTE Suburbano
-                        profileCommunicationDelayMin = 0.045f;
-                        profileCommunicationDelayMax = 0.160f;
-                        profileLatencyJitterEnabled = 1;
-                        profileLatencyJitterDistribution = "Gaussian";
-                        profileLatencyJitterSigmaMs = 15.0f;
-                        profileLatencyBurstModeEnabled = 0;
-                        profileLatencyPacketReorderingEnabled = 1;
-                        break;
-
-                    case 5: // Mesh/Ad-hoc
-                        profileCommunicationDelayMin = 0.060f;
-                        profileCommunicationDelayMax = 0.250f;
-                        profileLatencyJitterEnabled = 1;
-                        profileLatencyJitterDistribution = "Pareto";
-                        profileLatencyJitterSigmaMs = 50.0f;
-                        profileLatencyJitterParetoShape = 2.5f;
-                        profileLatencyBurstModeEnabled = 0;
-                        profileLatencyPacketReorderingEnabled = 1;
-                        break;
-
-                    case 6: // Fixed 500 ms
-                        profileCommunicationDelayMin = 0.500f;
-                        profileCommunicationDelayMax = 0.500f;
-                        profileLatencyJitterEnabled = 0;
-                        profileLatencyJitterDistribution = "Gaussian";
-                        profileLatencyJitterSigmaMs = 0.0f;
-                        profileLatencyBurstModeEnabled = 0;
-                        profileLatencyPacketReorderingEnabled = 0;
-                        break;
-
-                    case 7: // Satélite GEO
-                        profileCommunicationDelayMin = 0.550f;
-                        profileCommunicationDelayMax = 0.800f;
-                        profileLatencyJitterEnabled = 1;
-                        profileLatencyJitterDistribution = "Gaussian";
-                        profileLatencyJitterSigmaMs = 5.0f;
-                        profileLatencyBurstModeEnabled = 0;
-                        profileLatencyPacketReorderingEnabled = 0;
-                        break;
-
-                    case 8: // Fixed 1000 ms
-                        profileCommunicationDelayMin = 1.000f;
-                        profileCommunicationDelayMax = 1.000f;
-                        profileLatencyJitterEnabled = 0;
-                        profileLatencyJitterDistribution = "Gaussian";
-                        profileLatencyJitterSigmaMs = 0.0f;
-                        profileLatencyBurstModeEnabled = 0;
-                        profileLatencyPacketReorderingEnabled = 0;
-                        break;
-
-                    default:
-                        Debug.LogWarning("communicationProfile fora do intervalo 1..8. Usando Perfil 1 (5G SA Urbano denso).");
-                        break;
-                }
-
-                PlayerPrefs.SetInt("communicationProfile", communicationProfile);
-                PlayerPrefs.SetFloat("communicationDelayMin", profileCommunicationDelayMin);
-                PlayerPrefs.SetFloat("communicationDelayMax", profileCommunicationDelayMax);
-                PlayerPrefs.SetInt("latencyJitterEnabled", profileLatencyJitterEnabled);
-                PlayerPrefs.SetString("latencyJitterDistribution", profileLatencyJitterDistribution);
-                PlayerPrefs.SetFloat("latencyJitterSigmaMs", profileLatencyJitterSigmaMs);
-                PlayerPrefs.SetFloat("latencyJitterParetoShape", profileLatencyJitterParetoShape);
-
-                // Chaves antigas e novas (compatibilidade)
-                PlayerPrefs.SetInt("latencyBurstModeEnabled", profileLatencyBurstModeEnabled);
-                PlayerPrefs.SetInt("latencyPacketReorderingEnabled", profileLatencyPacketReorderingEnabled);
-                PlayerPrefs.SetInt("burstModeEnabled", profileLatencyBurstModeEnabled);
-                PlayerPrefs.SetInt("packetReorderingEnabled", profileLatencyPacketReorderingEnabled);
 
                 string successfulDroneNumberDirectory = "SimulationResults/" + droneNumbers[numberOfDronesIndex] + "-" +
                 numberOfDronesIndex / (numberOfExecutions * numberOfCases);
