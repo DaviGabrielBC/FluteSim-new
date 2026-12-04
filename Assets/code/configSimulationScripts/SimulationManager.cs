@@ -58,9 +58,28 @@ public class SimulationManager : MonoBehaviour
 
     //int targetFrameRate = 60;
     GameObject startStation;
+
+    /* Airspace structure switches for standalone builds (off by default, and always off in the Editor):
+     * "-nearestStation 1": a drone departs from and returns to the station nearest to its delivery point, instead of a
+     * station drawn at random (with stations on opposite sides of the delivery area, random stations send the two
+     * stations' flows across each other).
+     * "-splitAltitudes 1": the outbound cruise is splitAltitudeOffset above the return cruise (60 m and 30 m by
+     * default), so that outbound and returning drones on the same line never meet head-on; the stations also send
+     * departing drones out at the outbound altitude (Stat_C2_2pads). The offset is one safety radius, so drones on
+     * different layers are not in conflict for the avoidance approaches either. */
+    static readonly bool nearestStation = CommandLineArgs.GetInt("-nearestStation", 0) == 1;
+    public static readonly bool splitAltitudes = CommandLineArgs.GetInt("-splitAltitudes", 0) == 1;
+    public const int splitAltitudeOffset = 30;
+    /* "-speedSpread S": each drone's cruise speed is drawn uniformly in [1 - S, 1 + S] times the usual speed (mixed
+     * drone types and payloads), so faster drones catch up with slower ones on the same route. */
+    static readonly float speedSpread = CommandLineArgs.GetFloat("-speedSpread", 0);
+    static readonly System.Random speedRandom = new System.Random(20261129);
     Vector3 startLocation;
 
     int executionNumber = -1;
+
+    // -encounterTest 1 (builds only): controlled pairs of drones instead of Poisson arrivals (see EncounterTest.cs)
+    bool encounterTestMode = false;
 
     #region Properties
     public int Rangexz
@@ -251,6 +270,10 @@ public class SimulationManager : MonoBehaviour
                 {
                     // Literature geometric strategy (formation flight): does not vary velocity between drones
                     speed = droneMaxInitialSpeed;
+                    // -speedSpread: each drone gets its own cruise speed (separate random stream, so the arrivals and
+                    // delivery points are drawn as without the switch)
+                    if (speedSpread > 0)
+                        speed = droneMaxInitialSpeed * (1 + speedSpread * (2 * speedRandom.NextDouble() - 1));
                 }
 
                 cmdList[1] = "setSpeed " + speed.ToString();
@@ -272,10 +295,15 @@ public class SimulationManager : MonoBehaviour
                 cmdListStrength[2] = false;
                 //cmdList[3] = "move " + " y" + (10) + " r";
                 // go to one or more destinations
+                Vector3 firstDeliveryPoint = Vector3.zero;
                 for (int k = 3; k < 3 + numberOfMoveCmds; k++)
                 {
                     Vector3 endLocation = new Vector3(UnityEngine.Random.Range(-rangexz, rangexz),
                         takeOffHeight, UnityEngine.Random.Range(-rangexz, rangexz)); // getRandomVector();
+                    if (splitAltitudes)
+                        endLocation.y = takeOffHeight + splitAltitudeOffset;
+                    if (k == 3)
+                        firstDeliveryPoint = endLocation;
                     /*if (testI == 0)
                     {
                         endLocation = new Vector3(200, takeOffHeight, 0);
@@ -303,6 +331,23 @@ public class SimulationManager : MonoBehaviour
                     cmdList[k] = "move  x" + endLocation.x.ToString() + "  y" + endLocation.y.ToString() + " z" +
                         endLocation.z.ToString();
                     cmdListStrength[k] = true;
+                }
+                if (nearestStation)
+                {
+                    // the station drawn above is replaced by the one nearest to the delivery point (horizontally)
+                    float nearest = float.MaxValue;
+                    foreach (GameObject station in stationsList)
+                    {
+                        Vector3 offset = station.transform.position - firstDeliveryPoint;
+                        offset.y = 0;
+                        if (offset.magnitude < nearest)
+                        {
+                            nearest = offset.magnitude;
+                            startStation = station;
+                        }
+                    }
+                    cmdList[2] = "move x" + startStation.transform.position.x + " y" + (takeOffHeight) + " z" +
+                        startStation.transform.position.z;
                 }
                 // land, wait for some time to deliver parcel, and takeoff again
                 cmdList[3 + numberOfMoveCmds] = "move y" + 1;
@@ -531,11 +576,12 @@ public class SimulationManager : MonoBehaviour
         //    Time.timeScale = 3; // 3; when executing together with another instance, use 2.5f;
         //                        // when executing with other two instances, use 1
         //}
-        Time.timeScale = 3;
+        // -timeScale (command line, builds only) sets how fast the simulation tries to run
+        Time.timeScale = CommandLineArgs.GetFloat("-timeScale", 3);
         // If you multiply fixedDeltaTime in relation to timeScale, you will perform fewer simulation steps per second
         //Time.fixedDeltaTime = 0.02f * Time.timeScale;
-        // Here you perform more simulation steps per second
-        Time.fixedDeltaTime = 0.02f / Time.timeScale;
+        // Physics step fixed at 1/150 s of simulated time (the value timeScale 3 gave), so -timeScale does not change it
+        Time.fixedDeltaTime = 0.02f / 3;
 
         // Set the target framerate
         //QualitySettings.vSyncCount = 0;
@@ -616,6 +662,13 @@ public class SimulationManager : MonoBehaviour
 
         Array.Clear(numberOfDronesThatTransittedToState, 0, numberOfDronesThatTransittedToState.Length);
         Array.Clear(numberOfDronesThatReachedState, 0, numberOfDronesThatReachedState.Length);
+
+        encounterTestMode = CommandLineArgs.GetInt("-encounterTest", 0) == 1;
+        if (encounterTestMode)
+            gameObject.AddComponent<EncounterTest>();
+        // "-trace 1": write every drone's state twice a second, for debugging (DroneTracer)
+        if (CommandLineArgs.GetInt("-trace", 0) == 1)
+            gameObject.AddComponent<DroneTracer>();
     }
     public void increaseDroneThatTransittedToState(int state)
     {
@@ -728,7 +781,7 @@ public class SimulationManager : MonoBehaviour
     }
     private void FixedUpdate()
     {
-        if (droneSpawnTimer.Finished)
+        if (droneSpawnTimer.Finished && !encounterTestMode)
         {
             if(PlayerPrefs.GetInt("numberOfStationsScenario") > 0)
             {

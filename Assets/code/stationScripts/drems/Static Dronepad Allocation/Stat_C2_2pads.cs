@@ -16,10 +16,45 @@ public class Stat_C2_2pads: MonoBehaviour, IStationController
     private int numberOfDronepads = 2;
     private float safetyDistanceBetweenDronepads = 15.0f;
     private int minimumFlightHeight;
-    private float takeoffAltitude = 40.0f;
+    // 40 m above the 30 m cruise; with -splitAltitudes, the outbound cruise altitude (see SimulationManager)
+    private float takeoffAltitude = SimulationManager.splitAltitudes ? 30.0f + SimulationManager.splitAltitudeOffset : 40.0f;
     private Dronepad dronepadToLand;
     private Dronepad dronepadToTakeoff;
     private float separationTime = 5.0f;
+
+    /* "-speedAwareSequencing 1" on a standalone build (off by default, and always off in the Editor).
+     * The station spaces landings and takeoffs only in time (separationTime between releases), which assumes every
+     * drone flies at the same speed. With a mixed fleet (-speedSpread), a fast drone released after a slow one catches
+     * it: above the landing pad (both descend to the same approach point) or near the area boundary (departures share
+     * point O and fly out on nearby bearings). With the switch, the station also orders the drones by predicted time,
+     * like approach control: a landing is cleared only if, at its own speed, the drone reaches the pad approach point
+     * at least separationTime after the drone cleared before it, and a takeoff only if the drone crosses the area
+     * boundary at least separationTime after the previous departure. */
+    static readonly bool speedAwareSequencing = CommandLineArgs.GetInt("-speedAwareSequencing", 0) == 1;
+    const float stationAreaRadius = 200.0f;
+    private float lastLandingArrival = float.MinValue, lastTakeoffExit = float.MinValue;
+
+    float PredictedLandingArrival(droneWithPid drone)
+    {
+        Vector3 approach = new Vector3(dronepadToLand.position.x, 10.0f, dronepadToLand.position.z);
+        return presentTime + Vector3.Distance(drone.transform.position, approach) / Mathf.Max(drone.speed, 1.0f);
+    }
+
+    float PredictedTakeoffExit(string[] cmdList)
+    {
+        // cruise speed from the drone's "setSpeed" command; climb to point O, then fly out to the boundary
+        float speed = 0;
+        foreach (string cmd in cmdList)
+        {
+            if (cmd != null && cmd.StartsWith("setSpeed "))
+            {
+                float.TryParse(cmd.Substring(9), System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out speed);
+                break;
+            }
+        }
+        return presentTime + (takeoffAltitude + stationAreaRadius) / Mathf.Max(speed, 1.0f);
+    }
 
     Timer timerToSaveSchedulingList;
 
@@ -152,10 +187,16 @@ public class Stat_C2_2pads: MonoBehaviour, IStationController
             {
                 if (landSchedulingList[0].droneToLand != null)
                 {
-                    //Clears for Landing
-                    landSchedulingList[0].droneToLand.GetComponent<droneWithPid>().setHoldPosition(false);
-                    dronepadToLand.timeInitWaitingResponse = presentTime;
-                    landSchedulingList.RemoveAt(0);
+                    droneWithPid droneToClear = landSchedulingList[0].droneToLand.GetComponent<droneWithPid>();
+                    float arrival = PredictedLandingArrival(droneToClear);
+                    if (!speedAwareSequencing || arrival >= lastLandingArrival + separationTime)
+                    {
+                        //Clears for Landing
+                        droneToClear.setHoldPosition(false);
+                        dronepadToLand.timeInitWaitingResponse = presentTime;
+                        landSchedulingList.RemoveAt(0);
+                        lastLandingArrival = arrival;
+                    }
                 }
                 else
                 {
@@ -165,8 +206,11 @@ public class Stat_C2_2pads: MonoBehaviour, IStationController
         }
         if (presentTime - dronepadToTakeoff.timeInitWaitingResponse > separationTime)
         {
-            if (takeoffSchedulingList.Count > 0)
+            if (takeoffSchedulingList.Count > 0 && (!speedAwareSequencing ||
+                PredictedTakeoffExit(takeoffSchedulingList[0].droneToTakeoff.cmdList) >= lastTakeoffExit + separationTime))
             {
+                if (speedAwareSequencing)
+                    lastTakeoffExit = PredictedTakeoffExit(takeoffSchedulingList[0].droneToTakeoff.cmdList);
                 //change the dronepad for takeoff
                 takeoffSchedulingList[0].droneToTakeoff.position = dronepadToTakeoff.position;
 

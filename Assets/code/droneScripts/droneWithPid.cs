@@ -78,6 +78,11 @@ public class droneWithPid : UAV
     bool hasStartedDeviation = false;
     int numberOfDeviations = 0;
     int totalNumberOfDeviations = 0;
+    public int TotalNumberOfDeviations { get { return totalNumberOfDeviations; } } // read by EncounterTest
+    public bool Deviating { get { return deviating; } } // read by DroneTracer
+    public bool PoweredOn { get { return powerON; } } // read by DroneTracer
+    // name of the drone the current detour avoids (empty when not detouring); read by DroneTracer
+    public string AvoidedDrone { get { return deviating && sigmaIndex >= 0 && sigmaIndex < obstaclesData.Count ? obstaclesData[sigmaIndex].obstacleName : ""; } }
     int outwardJourneyNumberOfDeviations = 0;
     int returnTripNumberOfDeviations = 0;
     int deliveryNumberOfDeviations = 0; 
@@ -177,13 +182,13 @@ public class droneWithPid : UAV
 
         /* check the index of the number of drones to choose appropriate collision avoidance approach:
          * 0 - do nothing, 1 - random deviation, 2 - deviation to right, 3 - Seo et al. deviation, 4 - Single Drone deviation,
-         * 5 - Multiple Drone deviation, 6 - GeoDrone */
+         * 5 - Multiple Drone deviation, 6 - GeoDrone, 7 - VSR, 8 - Single Drone deviation with corrected turn direction */
         if (PlayerPrefs.HasKey("collisionAvoidanceApproach"))
             collisionAvoidanceApproach = PlayerPrefs.GetInt("collisionAvoidanceApproach");
         else
             collisionAvoidanceApproach = 0;
 
-        if (collisionAvoidanceApproach == 4)
+        if (collisionAvoidanceApproach == 4 || collisionAvoidanceApproach == 8)
         {
             singleDroneDeviationChoice = true;
         }
@@ -468,6 +473,10 @@ public class droneWithPid : UAV
             maximumDistance = currentDistance;
         }
 
+        ApplyHandoffFix();
+        ApplyDetourFix();
+        UpdateNavigationError();
+
         //decode and execute commands
         if (cmdDone == true)
         {
@@ -507,8 +516,12 @@ public class droneWithPid : UAV
             if (curCmd == "move" || curCmd == "wait")
             {
                 //Debug.Log ("target "+target);
-                Vector3 err = target - transform.position;
-    
+                // with -holdFix a held drone flies to its holding point instead of cutting its thrust
+                bool activeHold = holdFix && holdPosition && holdSlot >= 0;
+                Vector3 goal = activeHold ? holdPoint : target;
+                Vector3 believed = transform.position + NavigationErrorNow(); // -navError: what the drone's GPS says
+                Vector3 err = goal - believed;
+
                 // float remaningTime = dir.magnitude / speed;
 
                 Vector3 dir = err.normalized;
@@ -527,16 +540,16 @@ public class droneWithPid : UAV
                 }
                 else
                 {
-                    driveX = posX.Update(target.x, transform.position.x, Time.deltaTime);
-                    driveY = posY.Update(target.y, transform.position.y, Time.deltaTime);
-                    driveZ = posZ.Update(target.z, transform.position.z, Time.deltaTime);
+                    driveX = posX.Update(goal.x, believed.x, Time.deltaTime);
+                    driveY = posY.Update(goal.y, believed.y, Time.deltaTime);
+                    driveZ = posZ.Update(goal.z, believed.z, Time.deltaTime);
                 }
-                if (powerON == true && !holdPosition)
+                if (powerON == true && (!holdPosition || activeHold))
                     rb.AddForce(new Vector3(driveX, driveY, driveZ));
 
                 //Debug.Log(rb.velocity);
                 // this.transform.Translate(dir * Time.deltaTime * speed, Space.World);
-                if ((target - transform.position).magnitude < targetToleranceDistance && curCmd.Contains("move"))
+                if (WaypointReached(believed) && curCmd.Contains("move"))
                 {
                     cmdDone = true;
                     updateTravelledDistance(transform.position);
@@ -1055,6 +1068,125 @@ public class droneWithPid : UAV
     public void setHoldPosition(bool holdPosition)
     {
         this.holdPosition = holdPosition;
+        if (holdFix)
+            AssignHoldPoint(holdPosition);
+    }
+
+    /* "-holdFix 1" on a standalone build (off by default, and always off in the Editor), for every approach.
+     * A station takes a returning drone over at its area boundary and holds it there until it clears the drone to land
+     * (one landing every separationTime). Holding only cuts the drone's thrust: the drone coasts on and stops about
+     * 15-18 m inside the boundary, at its cruise altitude, on its arrival bearing. A second drone arriving on a nearby
+     * bearing before the first one is cleared coasts into the same spot (most crashes of approach 0, which never
+     * detours, are these). Fix: a held drone flies to and holds a holding point holdInset meters inside the boundary on
+     * its arrival bearing, so that a drone arriving behind it on the same bearing is taken over and stops before
+     * reaching it, at its altitude minus holdSlotSpacing times its slot (never below holdLowestAltitude); the slot is
+     * the lowest one that no other held drone within holdSlotRadius uses (a holding stack). The stack goes down because
+     * departing drones cross the area at the station's takeoff altitude (40 m), above the 30 m cruise altitude. */
+    static readonly bool holdFix = CommandLineArgs.GetInt("-holdFix", 0) == 1;
+    const float holdSlotSpacing = 10, holdSlotRadius = 60, holdInset = 40, holdLowestAltitude = 10;
+    static readonly List<droneWithPid> holdingDrones = new List<droneWithPid>();
+    int holdSlot = -1;
+    Vector3 holdPoint;
+    static int maximumHoldSlot = 0;
+    public static int MaximumHoldSlot { get { return maximumHoldSlot; } } // read by DroneTracer
+
+    void AssignHoldPoint(bool hold)
+    {
+        holdingDrones.RemoveAll(drone => drone == null || drone == this || !drone.holdPosition);
+        holdSlot = -1;
+        if (!hold)
+            return;
+        // the station takes the drone over while the drone's target is still the station's position
+        Vector3 inward = new Vector3(target.x - transform.position.x, 0, target.z - transform.position.z);
+        Vector3 basePoint = transform.position + (inward.magnitude > 1 ? inward.normalized * holdInset : Vector3.zero);
+        int slot = 0;
+        while (holdingDrones.Exists(drone => drone.holdSlot == slot &&
+            new Vector2(drone.holdPoint.x - basePoint.x, drone.holdPoint.z - basePoint.z).magnitude < holdSlotRadius))
+            slot++;
+        holdSlot = slot;
+        maximumHoldSlot = Math.Max(maximumHoldSlot, slot);
+        holdPoint = new Vector3(basePoint.x, Math.Max(transform.position.y - holdSlotSpacing * slot, holdLowestAltitude), basePoint.z);
+        holdingDrones.Add(this);
+    }
+
+    /* "-handoffFix 1" on a standalone build (off by default, and always off in the Editor), for every approach.
+     * In Edge4Drone's C-2 strategy the station (DMS) fully controls drones inside its 200 m area and each drone's own
+     * avoidance acts outside it. The station code (e.g., Stat_C2_2pads) implements the hand-off in two ways that
+     * clash with a drone's detours:
+     * - Departure: it routes the drone through O (above the pad) and O' (on the 200 m boundary, towards the delivery
+     *   point) and switches the drone's avoidance on when it leaves the area. The drone still has O' as its waypoint, so
+     *   it slows down to reach O' exactly where its avoidance has just switched on, and after every detour it flies
+     *   back to O' (a detour waypoint is inserted before the current command). Fix: once handed back, the drone drops O'
+     *   (when it next has O' as its target) and flies on to its delivery point, which lies on the same line.
+     * - Arrival: the station takes a returning drone over only when the drone's current target is the station. A drone
+     *   in the middle of a detour when it crosses the boundary is not taken over, flies on into the area with its own
+     *   avoidance, and is taken over late and close to the pads; the station spaces landings in time, assuming every
+     *   drone is taken over at the boundary, so that drone reaches the pad together with the one before it. Fix: inside
+     *   its home station's area a drone starts no detour, and a returning drone ends its detour, so the station takes
+     *   it over at the boundary. */
+    static readonly bool handoffFix = CommandLineArgs.GetInt("-handoffFix", 0) == 1;
+    const float stationAreaRadius = 200;    // Rs of Edge4Drone; the station code also uses 200 m for O'
+    bool previousDetourOn = true;
+    bool hasStationWaypoint, dropStationWaypoint;
+    Vector3 stationWaypoint;                // the last waypoint the station gave the drone on its way out
+    static int numberOfDroppedStationWaypoints = 0, numberOfDetoursEndedInStationArea = 0;
+    public static int NumberOfDroppedStationWaypoints { get { return numberOfDroppedStationWaypoints; } } // read by DroneTracer
+    public static int NumberOfDetoursEndedInStationArea { get { return numberOfDetoursEndedInStationArea; } } // read by DroneTracer
+
+    bool InsideHomeStationArea()
+    {
+        MonoBehaviour station = stationControlerAssociated as MonoBehaviour;
+        if (station == null)
+            return false;
+        Vector3 offset = transform.position - station.transform.position;
+        offset.y = 0;
+        return offset.magnitude < stationAreaRadius;
+    }
+
+    // whether the drone's own avoidance may act now
+    bool AvoidanceActive()
+    {
+        return detourOn && !(handoffFix && InsideHomeStationArea());
+    }
+
+    void ApplyHandoffFix()
+    {
+        if (!handoffFix || stationControlerAssociated == null)
+            return;
+        bool outbound = tripState >= 1 && tripState <= 4;
+
+        // departure: remember the station's waypoint while the station controls the drone, drop it once handed back
+        if (!detourOn && outbound && curCmd == "move")
+        {
+            stationWaypoint = target;
+            hasStationWaypoint = true;
+        }
+        if (detourOn && !previousDetourOn && outbound && hasStationWaypoint)
+            dropStationWaypoint = true;
+        previousDetourOn = detourOn;
+        if (dropStationWaypoint && !cmdDone && curCmd == "move" &&
+            Mathf.Abs(target.x - stationWaypoint.x) < 0.5f && Mathf.Abs(target.z - stationWaypoint.z) < 0.5f)
+        {
+            dropStationWaypoint = false;
+            // only an intermediate waypoint: the next command must be another horizontal move, not the landing ("move y1")
+            if (cmdList.Length > currentCmdIndex && cmdList[currentCmdIndex].Contains("move") &&
+                cmdList[currentCmdIndex].Contains("x"))
+            {
+                cmdDone = true;
+                numberOfDroppedStationWaypoints++;
+            }
+        }
+
+        // arrival: a returning drone that is detouring inside its home station's area ends the detour (its next command
+        // is the move to the station, so the station takes it over)
+        if (deviating && !cmdDone && tripState >= 8 && tripState <= 10 && InsideHomeStationArea())
+        {
+            deviating = false;
+            deviationStateAtCollision = 2;
+            UpdateTripStateAndStateTransitionsForDetourTermination();
+            cmdDone = true;
+            numberOfDetoursEndedInStationArea++;
+        }
     }
 
 
@@ -1099,6 +1231,8 @@ public class droneWithPid : UAV
         updateTravelledDistance(transform.position);
 
         hasStartedDeviation = true;
+        if (correctingDetour)
+            return; // -detourFix rule e: a correction of the current detour is not a new deviation
         numberOfDeviations++;
         totalNumberOfDeviations++;
         if (collisionTripStep == 0)
@@ -1277,13 +1411,13 @@ public class droneWithPid : UAV
                     startObstacleData.deadlock = false;
                     obstaclesData.Add(startObstacleData);
 
-                    if (collisionAvoidanceApproach == 1 && detourOn)
+                    if (collisionAvoidanceApproach == 1 && AvoidanceActive())
                     {
                         /* avoid collision: goes to a random point so that the drone exits the collisionSphere of the other drone
                          * Do not change height */
                         RandomDeviation();
                     }
-                    else if (collisionAvoidanceApproach == 2 && detourOn)
+                    else if (collisionAvoidanceApproach == 2 && AvoidanceActive())
                     {
                         // avoid collision: deviation to right (keep height)
                         DeviationToRight(20);
@@ -1501,6 +1635,18 @@ public class droneWithPid : UAV
             }
         }
 
+        /* Approach 8: the drone that has the other one in front of it halves its speed. Picking the drone by its x
+         * coordinate (approach 4) can slow the leading drone of two flying the same way, so the one behind catches up. */
+        if (collisionAvoidanceApproach == 8)
+        {
+            Vector3 towardsOther = new Vector3(other.transform.position.x - transform.position.x, 0,
+                other.transform.position.z - transform.position.z);
+            if (Vector3.Dot(CurrentHorizontalHeading(towardsOther), towardsOther) > 0)
+            {
+                speed = initialSpeed / 2;
+            }
+        }
+
         /* Geometric strategy proposal (GeoDrone): reduces the velocity of both drones to a random value between 
          * half and the total value (no reduction) */
         if (collisionAvoidanceApproach == 6)
@@ -1713,7 +1859,13 @@ public class droneWithPid : UAV
             UpdateCmdListAndTravelledDistanceAndNumberOfDeviations();
 
             deviationStateAtCollision = 1;
-        } else
+        }
+        else if (collisionAvoidanceApproach == 8)
+        {
+            // SingleDrone with the turn direction computed in the drone's own frame (approaches 3 to 6 below are unchanged)
+            CorrectedSingleDroneDetour(other);
+        }
+        else
         {
 
             // used in the deviation determination
@@ -1804,6 +1956,346 @@ public class droneWithPid : UAV
         }
     }
 
+    /* Approach 8: SingleDrone with the detour computed in the drone's own frame.
+     * In the article (de Oliveira et al., "Drones in the Big City", IEEE T-ITS 2024), SingleDrone detours along the
+     * generator of the collision cone with the smallest detour angle, with the detour defined along the drone's own
+     * transversal and longitudinal axes. The approach 4 code above measures the line of sight against the world x axis
+     * without a sign (Vector3.Angle), so it always takes the left generator, and it puts the transversal detour on world z
+     * and the longitudinal one on world x (x = z / tan(150 degrees)). Every detour then points along the same world line
+     * (bearing 150 or -30 degrees) whatever the drone's heading, and two drones in conflict fly side by side instead of
+     * separating, which matches the direction bias the article reports in its limitations.
+     *
+     * Approach 8 keeps the article's model (Lidar positions within the 100 m detection radius, no communication between
+     * drones) and keeps from approach 4 the collision detection and the end of the detour. It changes:
+     * 0. Conflict test: besides the article's test (closest point of approach inside the safety radius), the drones must be
+     *    closing on each other at 1 m/s or more. Drones flying the same way at the same speed (e.g., a stream leaving a
+     *    station, where the station controlled them until its 200 m boundary) are not on a collision course, and their
+     *    estimated relative velocity is mostly noise. The speed rule halves the speed of the drone that has the other one
+     *    in front of it (approach 4 picks the drone with the larger x).
+     * 1. Horizontal detour: the drone rotates its own heading by the detour angle sigma = beta - |alpha| (alpha = signed
+     *    angle from the line of sight to the relative velocity, beta = asin(safetyRadius / distance)) towards the side
+     *    where the relative velocity already is, which is the smallest angle, as in the article. Both drones of a pair
+     *    measure the same signed alpha, so both rotate in the same sense, and rotating both velocities by the same angle
+     *    rotates their difference by that angle: the two detours add up, without any message exchanged. Nearly in line
+     *    (|alpha| below a dead band), the drone that has the other one in front turns right (head-on: both turn right, as
+     *    in the rules of the air) and the one that has it behind turns left. A 10 degree margin covers estimation
+     *    errors and the speed change, and the rotation is at most 90 degrees.
+     * 2. The article's envelope test (can the drone turn in time at 150 degrees/s?) uses the rotation this rule needs.
+     * 3. Emergency detour (the other drone is already inside the safety radius): turn 90 degrees to the side of rule 1,
+     *    without the envelope test, and keep flying. The article sets a 180 degree detour angle here; turning back makes
+     *    the drone fly into the drones behind it (see CorrectedSingleDroneDetour).
+     * 4. Vertical detour: the higher drone climbs and the lower one descends 15 m (half the safety radius), never above
+     *    60 m (top of the simulator's control volume; the article caps VSR at 80 m and cites 120 m as the usual legal
+     *    limit) and never below the cruise altitude unless already lower. Ties are broken by measured position only. */
+    const double correctedDetourMargin = 10 * Math.PI / 180;   // extra rotation for estimation errors and the speed change
+    const double correctedDetourDeadBand = 10 * Math.PI / 180; // below this, the encounter counts as head-on
+    const float correctedDetourCeiling = 60;                   // highest altitude of a vertical detour (m)
+    // smallest closing speed (m/s) that counts as a conflict: slower, the drones need more than 30 s to close a safety radius
+    const float correctedDetourMinimumClosingSpeed = 1;
+
+    /* "-detourFix 1" on a standalone build (approach 8 only; off by default, and always off in the Editor).
+     * Traces of approach 8 with -handoffFix show the same story in almost every remaining crash: the detour ends at its
+     * waypoint, not at the closest point of approach. The waypoint is at most a few tens of meters away, the drone slows
+     * down to stop on it, and the end-of-detour test of approach 4 (the line of sight projected on the relative velocity
+     * shorter than 0.12 m) is usually stepped over between two physics steps. The drone then plans its next detour from
+     * a standstill, where the estimated relative velocity is noise, and two drones near each other (often avoiding the
+     * same third drone) get waypoints a few meters apart and fly into each other. While detouring, a drone also ignores
+     * every other drone, and the speed rule halves the speed of both drones of a converging pair (each one has the other
+     * in front of it). The fix keeps the article's idea of a detour as a change of the velocity direction:
+     * a. the detour waypoint is placed far along the detour direction (continuousDetourMinimumDistance beyond the speed
+     *    loop radius), so the drone keeps its speed during the detour;
+     * b. the detour ends once the drone it avoids is no longer closing in (past the closest point of approach,
+     *    whatever the step size) and is outside the safety radius, or once it is out of detection range;
+     * c. a conflict with another drone, closer than the one being avoided, replaces the detour by one around it;
+     * d. no speed rule in a conflict; instead, of two drones closer than the safety radius and not closing at the
+     *    conflict speed (e.g., flying side by side after a detour, which ends at the station's boundary in a collision),
+     *    the one behind (along their mean direction of flight) flies at half speed until they separate;
+     * e. while the conflict with the avoided drone goes on (outside the safety radius), the detour is planned again
+     *    every detourCorrectionInterval: a detour planned while a drone of the pair was still turning or speeding up
+     *    can lead both drones head-on, and with a far waypoint nothing else corrects it. A correction does not count
+     *    as a new deviation. */
+    static readonly bool detourFix = CommandLineArgs.GetInt("-detourFix", 0) == 1;
+    bool ContinuousDetour { get { return detourFix && collisionAvoidanceApproach == 8; } }
+    const float continuousDetourMinimumDistance = 100;
+    const float separationSlowdownTime = 0.5f;
+    const float detourCorrectionInterval = 1.5f; // s, long enough for the drone to finish the previous turn
+    float lastDetourPlanTime = -1;
+    bool correctingDetour;
+    static int numberOfCorrectedDetours = 0;
+    public static int NumberOfCorrectedDetours { get { return numberOfCorrectedDetours; } } // read by DroneTracer
+    string avoidedDroneName;
+    float slowForSeparationUntil = -1;
+    static int numberOfReplannedDetours = 0, numberOfDetoursEndedPastClosestPoint = 0;
+    public static int NumberOfReplannedDetours { get { return numberOfReplannedDetours; } } // read by DroneTracer
+    public static int NumberOfDetoursEndedPastClosestPoint { get { return numberOfDetoursEndedPastClosestPoint; } } // read by DroneTracer
+
+    /* Disturbance switches for standalone builds (off by default, and always off in the Editor):
+     * "-navError E": every drone navigates with a horizontal position error, like a GPS error, that varies slowly
+     * (Ornstein-Uhlenbeck process, standard deviation E meters per axis, correlation time navErrorCorrelationTime).
+     * The flight controller steers the position the drone believes it is at, so the drone really flies its routes
+     * offset by the error; other drones are still measured where they really are (Lidar measures relative positions).
+     * (A random gust force was tried first: the simulated speed controller cancels it within a few meters, so it does
+     * not move the drones off their lines.)
+     * "-avoidTrigger D" (approach 8): the drone starts a detour only when the predicted closest point of approach is
+     * closer than D meters, instead of the safety radius; the detour still aims at passing one safety radius away.
+     * Avoidance then acts as a last resort on real threats, not on every pass within 30 m. */
+    static readonly float navErrorStrength = CommandLineArgs.GetFloat("-navError", 0);
+    const float navErrorCorrelationTime = 60;
+    /* A real position estimate (GPS fused with the inertial sensors) drifts smoothly, while the Ornstein-Uhlenbeck
+     * process alone jumps about 8 cm per physics step, so the error is low-pass filtered with this time constant; the
+     * raw process is scaled so that the filtered error still has standard deviation navErrorStrength. */
+    const float navErrorSmoothingTime = 10;
+    /* While its believed position drifts, a drone cannot settle within the 0.2 m waypoint tolerance: it trails the
+     * drifting point and hovered for up to 100 s at waypoints (at the boundary waypoint O', the next departure then ran
+     * into it). Where the error acts, a waypoint is reached within this horizontal radius, like a real autopilot's
+     * acceptance radius (ArduPilot's WPNAV_RADIUS defaults to 2 m). Height has no error and keeps the 0.2 m tolerance. */
+    const float navErrorWaypointRadius = 2.0f;
+
+    bool WaypointReached(Vector3 believed)
+    {
+        Vector3 e = target - believed;
+        if (navErrorStrength <= 0 || NavigationErrorNow() == Vector3.zero)
+            return e.magnitude < targetToleranceDistance;
+        return Mathf.Abs(e.y) < targetToleranceDistance && new Vector2(e.x, e.z).magnitude < navErrorWaypointRadius;
+    }
+    static readonly System.Random navErrorRandom = new System.Random(20261128);
+    Vector3 navError = Vector3.zero, navErrorRaw = Vector3.zero;
+    bool navErrorStarted;
+    static readonly float avoidTrigger = CommandLineArgs.GetFloat("-avoidTrigger", 0);
+
+    float ConflictMissDistance()
+    {
+        return collisionAvoidanceApproach == 8 && avoidTrigger > 0 ? avoidTrigger : safetyRadius;
+    }
+
+    static float Gaussian()
+    {
+        double u1 = 1.0 - navErrorRandom.NextDouble(), u2 = navErrorRandom.NextDouble();
+        return (float)(Math.Sqrt(-2.0 * Math.Log(u1)) * Math.Cos(2.0 * Math.PI * u2));
+    }
+
+    // the error fades out near the home station (full beyond its 200 m area, none within 50 m), where the station's
+    // precision landing aids guide the drone
+    Vector3 NavigationErrorNow()
+    {
+        if (navErrorStrength <= 0)
+            return Vector3.zero;
+        MonoBehaviour station = stationControlerAssociated as MonoBehaviour;
+        if (station == null)
+            return navError;
+        Vector3 offset = transform.position - station.transform.position;
+        offset.y = 0;
+        return navError * Mathf.Clamp01((offset.magnitude - 50) / 150);
+    }
+
+    void UpdateNavigationError()
+    {
+        if (navErrorStrength <= 0 || !powerON)
+            return;
+        if (!navErrorStarted)
+        {
+            // start from the stationary distribution, so every drone has its error from takeoff
+            navErrorStarted = true;
+            navError = new Vector3(navErrorStrength * Gaussian(), 0, navErrorStrength * Gaussian());
+            navErrorRaw = navError;
+            return;
+        }
+        float dt = Time.fixedDeltaTime;
+        // filtered OU variance = raw variance * tau / (tau + smoothing time)
+        float rawStrength = navErrorStrength *
+            (float)Math.Sqrt((navErrorCorrelationTime + navErrorSmoothingTime) / navErrorCorrelationTime);
+        float diffusion = rawStrength * (float)Math.Sqrt(2 * dt / navErrorCorrelationTime);
+        navErrorRaw.x += -navErrorRaw.x * dt / navErrorCorrelationTime + diffusion * Gaussian();
+        navErrorRaw.z += -navErrorRaw.z * dt / navErrorCorrelationTime + diffusion * Gaussian();
+        navError += (navErrorRaw - navError) * (dt / navErrorSmoothingTime);
+    }
+
+    float AvoidedDroneDistance()
+    {
+        int k = obstaclesData.FindIndex(o => o.obstacleName == avoidedDroneName);
+        return k < 0 ? float.MaxValue : obstaclesData[k].lineOfSightVector.magnitude;
+    }
+
+    void ApplyDetourFix()
+    {
+        if (!ContinuousDetour)
+            return;
+        if (deviating && !cmdDone)
+        {
+            int k = obstaclesData.FindIndex(o => o.obstacleName == avoidedDroneName);
+            // past the closest point of approach and outside the safety radius (ending inside it, e.g. after an
+            // emergency detour, turns the drone back towards the other one and starts a new detour at once)
+            if (k < 0 || (Vector3.Dot(obstaclesData[k].lineOfSightVector, obstaclesData[k].relativeVelocity) < 0 &&
+                          obstaclesData[k].lineOfSightVector.magnitude >= safetyRadius))
+            {
+                // the next command is the move the detour interrupted
+                deviating = false;
+                deviationStateAtCollision = 2;
+                UpdateTripStateAndStateTransitionsForDetourTermination();
+                cmdDone = true;
+                numberOfDetoursEndedPastClosestPoint++;
+            }
+        }
+        if (!cmdDone)
+            speed = Time.timeSinceLevelLoad < slowForSeparationUntil ? initialSpeed / 2 : initialSpeed;
+    }
+
+    // rule d: called for a drone closer than the safety radius that is not closing at the conflict speed
+    void KeepSeparation(droneWithPid otherDrone, Vector3 lineOfSight, Vector3 relativeVelocity)
+    {
+        Vector3 myVelocity = new Vector3(rb.velocity.x, 0, rb.velocity.z);
+        // the other drone's velocity, estimated from the measured relative velocity
+        Vector3 otherVelocity = myVelocity - new Vector3(relativeVelocity.x, 0, relativeVelocity.z);
+        Vector3 meanDirection = myVelocity + otherVelocity;
+        Vector3 horizontalLineOfSight = new Vector3(lineOfSight.x, 0, lineOfSight.z);
+        float along = meanDirection.magnitude > 0.5f ? Vector3.Dot(meanDirection.normalized, horizontalLineOfSight) : 0;
+        // side by side (within 1 m along the direction of flight): the drone with the smaller id falls back
+        bool behind = Math.Abs(along) > 1 ? along > 0 : GetInstanceID() < otherDrone.GetInstanceID();
+        if (behind)
+            slowForSeparationUntil = Time.timeSinceLevelLoad + separationSlowdownTime;
+    }
+
+    static double HorizontalAngle(Vector3 v)
+    {
+        // angle in the x-z plane, measured from +x towards +z (counterclockwise seen from above)
+        return Math.Atan2(v.z, v.x);
+    }
+
+    static double WrapAngle(double angle)
+    {
+        while (angle > Math.PI) angle -= 2 * Math.PI;
+        while (angle < -Math.PI) angle += 2 * Math.PI;
+        return angle;
+    }
+
+    static Vector3 RotateHorizontal(Vector3 v, double angle)
+    {
+        double c = Math.Cos(angle), s = Math.Sin(angle);
+        return new Vector3((float)(v.x * c - v.z * s), 0, (float)(v.x * s + v.z * c));
+    }
+
+    // Horizontal direction the drone means to fly: towards its current target, else its velocity, else a right turn off the line of sight
+    Vector3 CurrentHorizontalHeading(Vector3 horizontalLineOfSight)
+    {
+        Vector3 heading = new Vector3(target.x - transform.position.x, 0, target.z - transform.position.z);
+        if (heading.magnitude > 0.5f)
+            return heading.normalized;
+        Vector3 velocity = new Vector3(rb.velocity.x, 0, rb.velocity.z);
+        if (velocity.magnitude > 0.5f)
+            return velocity.normalized;
+        if (horizontalLineOfSight.magnitude > 0.01f)
+            return RotateHorizontal(horizontalLineOfSight.normalized, -Math.PI / 2);
+        return Vector3.zero;
+    }
+
+    // Which drone of the pair climbs in a vertical detour, using measured positions only: the clearly higher one (more
+    // than 0.5 m), else the one further along x, else further along z, else the slightly higher one. Both drones evaluate
+    // it from opposite sides, so exactly one of them climbs (unless both are at the same point, i.e., already colliding).
+    static bool ClimbsInVerticalDetour(Vector3 me, Vector3 other)
+    {
+        float heightDifference = me.y - other.y;
+        if (Math.Abs(heightDifference) > 0.5f)
+            return heightDifference > 0;
+        if (me.x != other.x)
+            return me.x > other.x;
+        if (me.z != other.z)
+            return me.z > other.z;
+        return heightDifference > 0;
+    }
+
+    void CorrectedVerticalDetour(Collider other, Vector3 heading, float horizontalDistance)
+    {
+        bool climb = ClimbsInVerticalDetour(transform.position, other.transform.position);
+        float lowestAltitude = Math.Min(transform.position.y, minimumFlightHeight);
+        float newAltitude = transform.position.y + (climb ? 1 : -1) * safetyRadius / 2;
+        target.y = Mathf.Clamp(newAltitude, lowestAltitude, correctedDetourCeiling);
+        // keep the horizontal course (heading is zero when the drone has no horizontal direction: then it holds x and z)
+        target.x = transform.position.x + heading.x * horizontalDistance;
+        target.z = transform.position.z + heading.z * horizontalDistance;
+
+        UpdateCmdListAndTravelledDistanceAndNumberOfDeviations();
+        deviationStateAtCollision = 1;
+    }
+
+    void CorrectedSingleDroneDetour(Collider other)
+    {
+        obstacleData obstacle = obstaclesData[sigmaIndex];
+        Vector3 lineOfSight = new Vector3(obstacle.lineOfSightVector.x, 0, obstacle.lineOfSightVector.z);
+        Vector3 relativeVelocity = new Vector3(obstacle.relativeVelocity.x, 0, obstacle.relativeVelocity.z);
+        float distance = (float)obstacle.obstacleDistance;
+        Vector3 heading = CurrentHorizontalHeading(lineOfSight);
+        // emergency: the other drone is already inside the safety radius
+        bool emergency = distance < safetyRadius;
+
+        // beta is 90 degrees in an emergency
+        double beta = Math.Asin(Math.Min(safetyRadius / distance, 1.0));
+        // distance to the detour waypoint: up to the tangent point of the other drone's safety circle (one safety radius
+        // in an emergency)
+        float detourDistance = Math.Max(distance * (float)Math.Cos(beta), safetyRadius);
+        if (ContinuousDetour)
+        {
+            // rule a of -detourFix: keep flying at full speed until the detour ends (rule b)
+            avoidedDroneName = obstacle.obstacleName;
+            lastDetourPlanTime = Time.timeSinceLevelLoad;
+            detourDistance = Math.Max(detourDistance, continuousDetourMinimumDistance) + speedLoopRadius;
+        }
+
+        // a horizontal detour needs a horizontal line of sight, horizontal relative motion and a horizontal heading
+        if (lineOfSight.magnitude > 0.01f && relativeVelocity.magnitude > 0.01f && heading != Vector3.zero)
+        {
+            // signed angle from the line of sight to the relative velocity (positive = counterclockwise seen from above)
+            double alpha = WrapAngle(HorizontalAngle(relativeVelocity) - HorizontalAngle(lineOfSight));
+            /* turn sense (+1 = left, counterclockwise seen from above): the side where the relative velocity already is,
+             * which both drones of a pair measure alike, so both turn in the same sense and each passes behind the other.
+             * When the drones are nearly in line (|alpha| within the dead band), the drone that has the other one in front
+             * turns right and the one that has it behind turns left: head-on, both turn right (rules of the air); when one
+             * drone catches up with another, the two turn to opposite sides instead of flying on side by side in line. */
+            int side;
+            if (Math.Abs(alpha) >= correctedDetourDeadBand)
+                side = Math.Sign(alpha);
+            else
+                side = Vector3.Dot(heading, lineOfSight) >= 0 ? -1 : 1;
+            // rotation that takes the relative velocity from alpha to the cone generator side * beta
+            double neededRotation = beta - side * alpha;
+
+            if (emergency)
+            {
+                /* Emergency detour: there is no time for the envelope test, so turn by the largest rotation (90 degrees),
+                 * to the side chosen above, and keep flying. The first version flew straight away from the other drone: a
+                 * drone flew backwards into the drones behind it, and once the detour ended both drones came back on the
+                 * same collision course. */
+                Vector3 emergencyDirection = RotateHorizontal(heading, side * Math.PI / 2);
+                target.x = transform.position.x + emergencyDirection.x * detourDistance;
+                target.z = transform.position.z + emergencyDirection.z * detourDistance;
+
+                UpdateCmdListAndTravelledDistanceAndNumberOfDeviations();
+                deviationStateAtCollision = 0;
+                return;
+            }
+
+            // envelope test of the article with this rotation: is there room to turn at the angular rate limit?
+            double phi = obstacle.collisionDetectionAngle;
+            double envelope = distance * Math.Cos(phi) -
+                Math.Sqrt(Math.Max(0, Math.Pow(safetyRadius, 2) - Math.Pow(distance * Math.Sin(phi), 2))) -
+                obstacle.relativeVelocity.magnitude * neededRotation / angularRateLimit;
+
+            if (envelope > 0)
+            {
+                double rotation = Math.Min(neededRotation + correctedDetourMargin, Math.PI / 2);
+                Vector3 detourDirection = RotateHorizontal(heading, side * rotation);
+                target.x = transform.position.x + detourDirection.x * detourDistance;
+                target.z = transform.position.z + detourDirection.z * detourDistance;
+
+                UpdateCmdListAndTravelledDistanceAndNumberOfDeviations();
+                deviationStateAtCollision = 0;
+                return;
+            }
+        }
+
+        // no room for a horizontal detour: detour vertically
+        CorrectedVerticalDetour(other, heading, detourDistance);
+    }
+
     void DetectCollisionAndDetour(droneWithPid otherDrone, Collider other)
     {
         // Detect collision: Calculate or update relative velocity and possibility of collision
@@ -1880,12 +2372,16 @@ public class droneWithPid : UAV
                             collisionDetectionAngle = Math.Acos(Math.Min(Math.Max(range / (lineOfSightVector.magnitude *
                                 relativeVelocity.magnitude), -1.0), 1.0));
                         }
-                        if (obstacleDistance * Math.Sin(collisionDetectionAngle) < safetyRadius /*&& !deviating*/)
+                        // approach 8 also needs the drones to be closing on each other at a minimum speed (see correctedDetourMinimumClosingSpeed)
+                        if (obstacleDistance * Math.Sin(collisionDetectionAngle) < ConflictMissDistance() /*&& !deviating*/ &&
+                            (collisionAvoidanceApproach != 8 ||
+                             range >= correctedDetourMinimumClosingSpeed * lineOfSightVector.magnitude))
                         {
-                            // Possible collision, deviate! (But before calculate the necessary variables) 
+                            // Possible collision, deviate! (But before calculate the necessary variables)
 
-                            /* Choose a method to reduce or maintain velocity */
-                            ReduceVelocityAtPossibleCollision(other);
+                            /* Choose a method to reduce or maintain velocity (none with -detourFix) */
+                            if (!ContinuousDetour)
+                                ReduceVelocityAtPossibleCollision(other);
 
                             obstacleData auxObstacleData = obstaclesData[i];
                             auxObstacleData.myPosition = transform.position;
@@ -1913,9 +2409,30 @@ public class droneWithPid : UAV
                                 // Detour (deviate)
                                 Detour(collisionDetectionAngle, other, new Vector3(0, 0, 0), otherDrone, 0, new Vector3(0, 0, 0), 0, new Vector3(0, 0, 0));
                             }
+                            else if (ContinuousDetour && other.name != avoidedDroneName && obstacleDistance < AvoidedDroneDistance())
+                            {
+                                // rule c of -detourFix: a closer conflict replaces the current detour
+                                sigmaIndex = i;
+                                CorrectedSingleDroneDetour(other);
+                                numberOfReplannedDetours++;
+                            }
+                            else if (ContinuousDetour && other.name == avoidedDroneName && obstacleDistance >= safetyRadius &&
+                                     Time.timeSinceLevelLoad - lastDetourPlanTime >= detourCorrectionInterval)
+                            {
+                                // rule e of -detourFix: the conflict goes on, plan the detour again from the current state
+                                sigmaIndex = i;
+                                correctingDetour = true;
+                                CorrectedSingleDroneDetour(other);
+                                correctingDetour = false;
+                                numberOfCorrectedDetours++;
+                            }
                         }
                         else
                         {
+                            // rule d of -detourFix
+                            if (ContinuousDetour && obstacleDistance < safetyRadius)
+                                KeepSeparation(otherDrone, lineOfSightVector, relativeVelocity);
+
                             obstacleData auxObstacleData = obstaclesData[i];
                             auxObstacleData.myPosition = transform.position;
                             auxObstacleData.obstacleRelativePosition = transform.position - other.transform.position;
@@ -2005,7 +2522,7 @@ public class droneWithPid : UAV
 
             droneWithPid otherDrone = other.GetComponent<droneWithPid>();
 
-            if (otherDrone != null && collisionAvoidanceApproach >= 3 && detourOn)
+            if (otherDrone != null && collisionAvoidanceApproach >= 3 && AvoidanceActive())
             {
                 /* "Drone-independent" actions (executed only for each "other" drone, opposed to the deviation, which considers all drones
                  * within drone detection radius (sphere collider radius). */
@@ -2034,7 +2551,7 @@ public class droneWithPid : UAV
                     DetectCollisionAndDetour(otherDrone, other);
                     // End of drone-independent actions
 
-                    if (deviating)
+                    if (deviating && !ContinuousDetour) // -detourFix ends the detour in ApplyDetourFix
                     {
                         int sigmaIndex = ChooseSigma();
                         Vector3 projection = Vector3.Project(obstaclesData[sigmaIndex].lineOfSightVector,

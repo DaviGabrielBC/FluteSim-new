@@ -1,4 +1,6 @@
-﻿using UnityEngine;
+﻿// Same class as Editor/GenerateObjectsEditor.cs; guarded so standalone builds compile
+#if UNITY_EDITOR
+using UnityEngine;
 using UnityEditor;
 using System.Collections;
 
@@ -50,5 +52,6 @@ public class GenerateObjectsEditor : Editor {
 		EditorUtility.SetDirty( this );
 	}
 }
+#endif
 
 

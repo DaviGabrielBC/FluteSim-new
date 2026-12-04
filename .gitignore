@@ -59,6 +59,7 @@ ExportedObj/
 sysinfo.txt
 
 # Builds
+/[Bb]uilds/
 *.apk
 *.aab
 *.unitypackage
@@ -73,3 +74,9 @@ crashlytics-build.properties
 # Temporary auto-generated Android Assets
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
 /[Aa]ssets/[Ss]treamingAssets/aa/*
+
+# Saidas locais do estudo (logs de build, pacotes para o Overleaf, graficos gerados)
+/build-*.log
+/*.zip
+/relatorio_overleaf/
+/charts/

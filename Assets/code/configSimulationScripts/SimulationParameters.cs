@@ -30,15 +30,16 @@ namespace teste
         int numberOfMoveCmds = 1;
         List<Vector3> currentStartLocations;
         int numberOfDronesIndex;
-        float[] averageArrivalRate = { /*2/ 114.5824f, 5/ 114.5824f, 10/ 114.5824f, 2/60f, 4/60f,*/ 12/60f }; // based on the average total travel time of DoNothing
-        int[] droneNumbers = { 2000 }; //{ 2, 5, 10, 20, 50, 100, 200 /*100, 2, 5, 10, 20, 50, 100 /*, 100, 100, 200, 200 /*500*/ }; //{1, 10, 100, 200};
+        float[] averageArrivalRate = { /*2/ 114.5824f, 5/ 114.5824f, 10/ 114.5824f, 2/60f,*/ 4/60f, 8/60f /* 12/60f */}; // based on the average total travel time of DoNothing
+        int[] droneNumbers = { 2000, 2000 }; //{ 2, 5, 10, 20, 50, 100, 200 /*100, 2, 5, 10, 20, 50, 100 /*, 100, 100, 200, 200 /*500*/ }; //{1, 10, 100, 200};
         int numberOfCases = 1;
         int rangexz = 450, rangey = 1;
-        int numberOfExecutions = 30;
+        int numberOfExecutions = 10; // 20
         int minimumFlightHeight = 30;
 
         /* Collision avoidance approach: 0 - DoNothing, 1 - Random detour, 2 - Rightward detour, 3 - Seo et al. / SeoKimKimTsourdos, 
-         * 4 - SingleDrone, 5 - MultiDrone, 6 - GeoDrone / SpeedDrone, 7 - Vector Sharing Resolution (VSR) - ParkOhTahk (POT) */
+         * 4 - SingleDrone, 5 - MultiDrone, 6 - GeoDrone / SpeedDrone, 7 - Vector Sharing Resolution (VSR) - ParkOhTahk (POT),
+         * 8 - SingleDrone with corrected turn direction (see CorrectedSingleDroneDetour in droneWithPid.cs) */
         int collisionAvoidanceApproach = 4;
 
         /* Number Of Stations Scenario : 0 - Default Scenario, with 100 dronepads distributed along the delivery area
@@ -50,8 +51,8 @@ namespace teste
 
         float droneMaxInitialSpeed = 20;
         int simulationTimeInMinutes = 50;
-        int maximumStableTime = 2800;
-        int minimumStableTime = 1000;
+        int maximumStableTime = 2800; // 3000
+        int minimumStableTime = 0; // 1000
 
         // Open test scene by command line
         static void PerformBuild()
@@ -184,10 +185,49 @@ namespace teste
             sw.Close();*/
         }
         double lastSenceStartTime = 0;
+
+        // -startIndex is applied only once per process, since Start runs again before every execution
+        static bool startIndexApplied = false;
+
+        /* Optional command line arguments for standalone builds (ignored in the Editor), e.g.
+         * FluteSimA.exe -batchmode -nographics -rates 4,8 -executions 10 -approach 4 -stations 1 -minStable 0 -maxStable 2800
+         * -rates is in drones per minute. -startIndex N starts at position N of the whole sequence of executions
+         * (0 = from scratch); without it, a build that was killed continues after the interrupted execution. */
+        void applyCommandLineArguments()
+        {
+            float[] ratesPerMinute = CommandLineArgs.GetFloats("-rates");
+            if (ratesPerMinute != null)
+            {
+                int maximumNumberOfDrones = droneNumbers[0];
+                averageArrivalRate = new float[ratesPerMinute.Length];
+                droneNumbers = new int[ratesPerMinute.Length];
+                for (int i = 0; i < ratesPerMinute.Length; i++)
+                {
+                    averageArrivalRate[i] = ratesPerMinute[i] / 60f;
+                    droneNumbers[i] = maximumNumberOfDrones;
+                }
+            }
+            numberOfExecutions = CommandLineArgs.GetInt("-executions", numberOfExecutions);
+            collisionAvoidanceApproach = CommandLineArgs.GetInt("-approach", collisionAvoidanceApproach);
+            numberOfStationsScenario = CommandLineArgs.GetInt("-stations", numberOfStationsScenario);
+            minimumStableTime = CommandLineArgs.GetInt("-minStable", minimumStableTime);
+            maximumStableTime = CommandLineArgs.GetInt("-maxStable", maximumStableTime);
+
+            if (!startIndexApplied)
+            {
+                startIndexApplied = true;
+                int startIndex = CommandLineArgs.GetInt("-startIndex", -1);
+                if (startIndex >= 0)
+                    PlayerPrefs.SetInt("numberOfDronesIndex", startIndex);
+            }
+        }
+
         void Start()
         {
             // set dot/point as decimal symbol instead of system's (comma in Portuguese)
             System.Threading.Thread.CurrentThread.CurrentCulture = CultureInfo.InvariantCulture;
+
+            applyCommandLineArguments();
 
             // transform the size of the array droneNumbers by multiplying each slot by the number of executions
             int[] droneNumbersCopy = new int[droneNumbers.Length];
